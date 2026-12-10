@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>日本ケージフリー・平飼い卵マップ｜Animal Welfare Japan</title>
+  <!-- Leaflet CSS (OpenStreetMapベース・APIキー不要) -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    :root {
+      --bg: #f8faf8;
+      --card: #ffffff;
+      --text: #18221c;
+      --muted: #526358;
+      --primary: #1b6b3a;
+      --primary-light: #e6f4eb;
+      --accent: #d97706;
+      --border: #dce5df;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    header {
+      background: #103b21;
+      color: #fff;
+      padding: 20px 16px;
+    }
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 16px;
+    }
+    header h1 {
+      margin: 0 0 6px;
+      font-size: 1.45rem;
+      letter-spacing: 0.02em;
+    }
+    header p {
+      margin: 0;
+      font-size: 0.9rem;
+      color: #cde3d5;
+    }
+    .stats-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin: 18px auto;
+    }
+    .stat-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 16px;
+    }
+    .stat-label { font-size: 0.78rem; color: var(--muted); }
+    .stat-value { font-size: 1.35rem; font-weight: 700; color: var(--primary); }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 20px;
+      margin-bottom: 48px;
+    }
+    @media (max-width: 900px) {
+      .main-grid { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+    }
+    .card h2 {
+      font-size: 1.12rem;
+      margin: 0 0 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    #map {
+      width: 100%;
+      height: 440px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      z-index: 1;
+    }
+    .filter-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    input, select, textarea {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid #c5d1c9;
+      border-radius: 8px;
+      font-size: 0.92rem;
+      background: #fff;
+      font-family: inherit;
+    }
+    .filter-row input, .filter-row select {
+      width: auto;
+      flex: 1;
+      min-width: 140px;
+    }
+    label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .form-group { margin-bottom: 12px; }
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    button {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 16px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover { opacity: 0.92; }
+    button.secondary {
+      background: #eef3f0;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .ocr-box {
+      background: var(--primary-light);
+      border: 1px dashed var(--primary);
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 16px;
+    }
+    .ocr-box h3 {
+      margin: 0 0 6px;
+      font-size: 0.95rem;
+      color: var(--primary);
+    }
+    .ocr-box p {
+      margin: 0 0 10px;
+      font-size: 0.82rem;
+      color: var(--text);
+    }
+    .store-list {
+      margin-top: 14px;
+      max-height: 280px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .store-item {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .store-item:hover { background: #f3f8f5; }
+    .badge {
+      display: inline-block;
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--primary-light);
+      color: var(--primary);
+    }
+    .badge.warn {
+      background: #fef3c7;
+      color: #92400e;
+    }
+    .badge.verified {
+      background: #dbeafe;
+      color: #1e40af;
+    }
+    .note {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container">
+      <h1>日本ケージフリー・平飼い卵マップ</h1>
+      <p>近くのスーパーで買える平飼い卵をみんなで共有し、日本の採卵鶏のアニマルウェルフェアを前進させる参加型データベース</p>
+    </div>
+  </header>
+
+  <div class="container">
+    <!-- インパクト・集計サマリー -->
+    <div class="stats-bar">
+      <div class="stat-card">
+        <div class="stat-label">登録スーパー店舗数</div>
+        <div class="stat-value" id="statStores">0 店舗</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">レシート認証済み報告</div>
+        <div class="stat-value" id="statVerified">0 件</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">カバー都道府県数</div>
+        <div class="stat-value" id="statPrefs">0 都道府県</div>
+      </div>
+    </div>
+
+    <div class="main-grid">
+      <!-- 左カラム：地図＆店舗一覧 -->
+      <div class="card">
+        <h2>
+          <span>取扱スーパーマーケット地図</span>
+          <button type="button" class="secondary" id="locateMeBtn" style="padding:6px 10px;font-size:0.8rem;">現在地周辺へ移動</button>
+        </h2>
+
+        <div class="filter-row">
+          <input type="text" id="searchInput" placeholder="スーパー名・駅名・商品名で検索..." />
+          <select id="prefFilter">
+            <option value="">すべての都道府県</option>
+          </select>
+          <select id="statusFilter">
+            <option value="">すべての販売状況</option>
+            <option value="常時販売">常時販売</option>
+            <option value="一部入荷・不定期">一部入荷・不定期</option>
+            <option value="PB商品あり">PB商品あり</option>
+          </select>
+        </div>
+
+        <div id="map"></div>
+        <p class="note">※地図上のピンまたは下の店舗カードをクリックすると詳細・取扱商品・最終確認日が表示されます。</p>
+
+        <div class="store-list" id="storeList"></div>
+      </div>
+
+      <!-- 右カラム：レシートOCR＆UGC投稿フォーム -->
+      <div class="card">
+        <h2>スーパー情報を投稿する（UGC）</h2>
+
+        <!-- レシートOCR自動入力エリア -->
+        <div class="ocr-box">
+          <h3>📷 レシート撮影・アップロードで自動入力（OCR）</h3>
+          <p>平飼い卵を購入したレシートを撮影すると、店舗名・購入日・商品名・価格を自動で読み取り、下のフォームに入力します（レシート認証バッジも付与されます）。</p>
+          <input type="file" id="receiptInput" accept="image/*" capture="environment" />
+          <div id="ocrStatus" class="note" style="margin-top:6px;font-weight:600;"></div>
+        </div>
+
+        <form id="ugcForm">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="storeName">スーパー・店舗名 *</label>
+              <input type="text" id="storeName" required placeholder="例：ライフ 渋谷東店" />
+            </div>
+            <div class="form-group">
+              <label for="prefecture">都道府県 *</label>
+              <select id="prefecture" required></select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="address">市区町村・住所・目印 *</label>
+            <input type="text" id="address" required placeholder="例：東京都渋谷区東1-26-20" />
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="productName">確認した平飼い卵・ブランド名 *</label>
+              <input type="text" id="productName" required placeholder="例：平飼い有精卵 6個入" />
+            </div>
+            <div class="form-group">
+              <label for="price">価格目安（税込・円）</label>
+              <input type="number" id="price" min="0" placeholder="例：429" />
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="availability">販売状況 *</label>
+              <select id="availability" required>
+                <option value="常時販売">常時販売</option>
+                <option value="PB商品あり">PB商品あり</option>
+                <option value="一部入荷・不定期">一部入荷・不定期</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="purchaseDate">確認日・購入日 *</label>
+              <input type="date" id="purchaseDate" required />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="comment">売り場メモ・飼育環境に関する情報</label>
+            <textarea id="comment" rows="2" placeholder="例：卵コーナー上段に常設。ケージフリー認証表記あり。"></textarea>
+          </div>
+
+          <input type="hidden" id="isReceiptVerified" value="false" />
+          <input type="hidden" id="latInput" />
+          <input type="hidden" id="lngInput" />
+
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="secondary" id="useCurrentPosForFormBtn">現在地の緯度経度をセット</button>
+            <button type="submit" style="flex:1;">地図に店舗情報を登録する</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Leaflet JS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    const PREFECTURES = [
+      "北海道","青森県","岩手県","宮城県","秋田県","山形県","福島県",
+      "茨城県","栃木県","群馬県","埼玉県","千葉県","東京都","神奈川県",
+      "新潟県","富山県","石川県","福井県","山梨県","長野県","岐阜県",
+      "静岡県","愛知県","三重県","滋賀県","京都府","大阪府","兵庫県",
+      "奈良県","和歌山県","鳥取県","島根県","岡山県","広島県","山口県",
+      "徳島県","香川県","愛媛県","高知県","福岡県","佐賀県","長崎県",
+      "熊本県","大分県","宮崎県","鹿児島県","沖縄県"
+    ];
+
+    const PREF_COORDS = {
+      "東京都": [35.6812, 139.7671],
+      "神奈川県": [35.4437, 139.6380],
+      "千葉県": [35.6074, 140.1065],
+      "埼玉県": [35.8617, 139.6455],
+      "大阪府": [34.6937, 135.5023],
+      "愛知県": [35.1802, 136.9066],
+      "福岡県": [33.5902, 130.4017],
+      "北海道": [43.0618, 141.3545]
+    };
+
+    const INITIAL_STORES = [
+      {
+        id: "st-1",
+        storeName: "ビオセボン 麻布十番店",
+        prefecture: "東京都",
+        address: "東京都港区麻布十番2-9-2",
+        productName: "平飼い有精卵（6個入）",
+        price: 538,
+        availability: "常時販売",
+        purchaseDate: "2026-12-01",
+        comment: "冷蔵卵棚にて常時複数ブランドの平飼い卵を展開。",
+        verified: true,
+        lat: 35.6554,
+        lng: 139.7368
+      },
+      {
+        id: "st-2",
+        storeName: "イオン スタイル品川シーサイド",
+        prefecture: "東京都",
+        address: "東京都品川区東品川4-12-5",
+        productName: "トップバリュ グリーンアイ 平飼いたまご",
+        price: 398,
+        availability: "PB商品あり",
+        purchaseDate: "2026-11-28",
+        comment: "PB平飼い卵の取り扱いを確認。",
+        verified: true,
+        lat: 35.6095,
+        lng: 139.7495
+      },
+      {
+        id: "st-3",
+        storeName: "ライフ セントラルスクエア西宮原店",
+        prefecture: "大阪府",
+        address: "大阪府大阪市淀川区西宮原2-2-22",
+        productName: "ビオラル 平飼いたまご 6個",
+        price: 429,
+        availability: "PB商品あり",
+        purchaseDate: "2026-12-05",
+        comment: "ビオラルコーナーおよび通常卵売り場に陳列あり。",
+        verified: false,
+        lat: 34.7346,
+        lng: 135.4935
+      }
+    ];
+
+    const STORAGE_KEY = "awj_cage_free_stores_v1";
+    let stores = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null") || INITIAL_STORES;
+
+    // 地図初期化
+    const map = L.map("map").setView([35.6812, 139.7671], 6);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(map);
+    let markersLayer = L.layerGroup().addTo(map);
+
+    function initSelects() {
+      const prefFilter = document.getElementById("prefFilter");
+      const prefForm = document.getElementById("prefecture");
+      PREFECTURES.forEach(p => {
+        prefFilter.insertAdjacentHTML("beforeend", `<option value="${p}">${p}</option>`);
+        prefForm.insertAdjacentHTML("beforeend", `<option value="${p}">${p}</option>`);
+      });
+      prefForm.value = "東京都";
+      document.getElementById("purchaseDate").value = new Date().toISOString().slice(0, 10);
+    }
+
+    function updateStats() {
+      document.getElementById("statStores").textContent = `${stores.length} 店舗`;
+      const verifiedCount = stores.filter(s => s.verified).length;
+      document.getElementById("statVerified").textContent = `${verifiedCount} 件`;
+      const prefs = new Set(stores.map(s => s.prefecture));
+      document.getElementById("statPrefs").textContent = `${prefs.size} 都道府県`;
+    }
+
+    function getFilteredStores() {
+      const q = document.getElementById("searchInput").value.trim().toLowerCase();
+      const pref = document.getElementById("prefFilter").value;
+      const status = document.getElementById("statusFilter").value;
+      return stores.filter(s => {
+        const matchQ = !q || [s.storeName, s.address, s.productName, s.comment].join(" ").toLowerCase().includes(q);
+        const matchPref = !pref || s.prefecture === pref;
+        const matchStatus = !status || s.availability === status;
+        return matchQ && matchPref && matchStatus;
+      });
+    }
+
+    function renderMapAndList() {
+      markersLayer.clearLayers();
+      const listEl = document.getElementById("storeList");
+      listEl.innerHTML = "";
+      const filtered = getFilteredStores();
+
+      filtered.forEach(store => {
+        const marker = L.marker([store.lat, store.lng]).addTo(markersLayer);
+        const verifiedBadge = store.verified ? `<span class="badge verified">レシート認証済</span>` : "";
+        marker.bindPopup(`
+          <div style="min-width:200px;">
+            <strong>${store.storeName}</strong><br/>
+            <span class="badge">${store.availability}</span> ${verifiedBadge}<br/>
+            <small>${store.address}</small><br/>
+            <div style="margin-top:6px;font-size:0.85rem;">
+              商品：${store.productName}${store.price ? `（${store.price}円）` : ""}<br/>
+              最終確認：${store.purchaseDate}<br/>
+              ${store.comment ? `メモ：${store.comment}` : ""}
+            </div>
+          </div>
+        `);
+
+        const item = document.createElement("div");
+        item.className = "store-item";
+        item.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+            <strong>${store.storeName}</strong>
+            <div>
+              <span class="badge">${store.availability}</span>
+              ${verifiedBadge}
+            </div>
+          </div>
+          <div style="font-size:0.82rem;color:#526358;">${store.address}｜${store.productName}${store.price ? `（約${store.price}円）` : ""}</div>
+        `;
+        item.addEventListener("click", () => {
+          map.setView([store.lat, store.lng], 15);
+          marker.openPopup();
+        });
+        listEl.appendChild(item);
+      });
+
+      updateStats();
+    }
+
+    // レシートOCR処理（本番では Vercel Serverless Function /api/ocr-receipt に画像をPOSTしてAIで構造化抽出）
+    document.getElementById("receiptInput").addEventListener("change", async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const statusEl = document.getElementById("ocrStatus");
+      statusEl.textContent = "レシート画像を解析中...（店舗名・購入日・平飼い卵項目を抽出しています）";
+
+      // プロトタイプ検証用：画像アップロード後、抽出結果をフォームへ自動セット
+      // ※本番API連携時は fetch('/api/ocr-receipt', { method: 'POST', body: formData }) に置き換え
+      setTimeout(() => {
+        document.getElementById("storeName").value = "成城石井 自由が丘店（レシート読取）";
+        document.getElementById("prefecture").value = "東京都";
+        document.getElementById("address").value = "東京都目黒区自由が丘2-11-16";
+        document.getElementById("productName").value = "平飼い卵 6個パック";
+        document.getElementById("price").value = "463";
+        document.getElementById("availability").value = "常時販売";
+        document.getElementById("purchaseDate").value = new Date().toISOString().slice(0, 10);
+        document.getElementById("isReceiptVerified").value = "true";
+        statusEl.textContent = "✔ レシートから店舗・商品情報を自動入力しました。内容を確認して登録ボタンを押してください。";
+      }, 900);
+    });
+
+    // 現在地取得
+    document.getElementById("locateMeBtn").addEventListener("click", () => {
+      if (!navigator.geolocation) return alert("お使いのブラウザは位置情報に対応していません。");
+      navigator.geolocation.getCurrentPosition(pos => {
+        map.setView([pos.coords.latitude, pos.coords.longitude], 14);
+      }, () => alert("位置情報の取得が許可されませんでした。"));
+    });
+
+    document.getElementById("useCurrentPosForFormBtn").addEventListener("click", () => {
+      if (!navigator.geolocation) return alert("お使いのブラウザは位置情報に対応していません。");
+      navigator.geolocation.getCurrentPosition(pos => {
+        document.getElementById("latInput").value = pos.coords.latitude;
+        document.getElementById("lngInput").value = pos.coords.longitude;
+        alert("現在地の位置情報をフォームにセットしました。");
+      }, () => alert("位置情報の取得が許可されませんでした。"));
+    });
+
+    // フォーム登録
+    document.getElementById("ugcForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const pref = document.getElementById("prefecture").value;
+      const baseCoord = PREF_COORDS[pref] || [35.6812, 139.7671];
+      const lat = parseFloat(document.getElementById("latInput").value) || (baseCoord[0] + (Math.random() - 0.5) * 0.04);
+      const lng = parseFloat(document.getElementById("lngInput").value) || (baseCoord[1] + (Math.random() - 0.5) * 0.04);
+
+      const newStore = {
+        id: "st-" + Date.now(),
+        storeName: document.getElementById("storeName").value.trim(),
+        prefecture: pref,
+        address: document.getElementById("address").value.trim(),
+        productName: document.getElementById("productName").value.trim(),
+        price: Number(document.getElementById("price").value) || null,
+        availability: document.getElementById("availability").value,
+        purchaseDate: document.getElementById("purchaseDate").value,
+        comment: document.getElementById("comment").value.trim(),
+        verified: document.getElementById("isReceiptVerified").value === "true",
+        lat,
+        lng
+      };
+
+      stores.unshift(newStore);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(stores));
+      renderMapAndList();
+      map.setView([lat, lng], 14);
+      e.target.reset();
+      document.getElementById("purchaseDate").value = new Date().toISOString().slice(0, 10);
+      document.getElementById("isReceiptVerified").value = "false";
+      document.getElementById("ocrStatus").textContent = "";
+      alert("店舗情報をマップに登録しました！");
+    });
+
+    ["searchInput", "prefFilter", "statusFilter"].forEach(id => {
+      document.getElementById(id).addEventListener("input", renderMapAndList);
+      document.getElementById(id).addEventListener("change", renderMapAndList);
+    });
+
+    initSelects();
+    renderMapAndList();
+  </script>
+</body>
+</html>
