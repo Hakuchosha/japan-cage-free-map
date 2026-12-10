@@ -348,9 +348,10 @@
   <!-- Leaflet JS -->
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script>
-    // Supabase 接続設定（クリーン再設定済み）
+    // Supabase 接続設定（新しい Publishable API Key を設定済み）
     const SUPABASE_URL = "https://smgbhdnmhdjfwqpqpeqz.supabase.co";
     const SUPABASE_ANON_KEY = "sb_publishable_mUcxbaN35O9prmtF--PW1A_Sbxr9-gM";
+
     const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
       auth: {
         persistSession: false,
