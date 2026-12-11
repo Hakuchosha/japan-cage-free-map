@@ -646,7 +646,7 @@
     let stores = [];
     let currentUser = null;
     let currentProfile = null;
-    let authMode = "login"; // "login" or "signup"
+    let authMode = "login";
 
     const map = L.map("map").setView([35.6812, 139.7671], 6);
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
@@ -665,7 +665,6 @@
       document.getElementById("purchaseDate").value = new Date().toISOString().slice(0, 10);
     }
 
-    // 認証状態とマイページの更新
     async function refreshUserSession() {
       const { data: { session } } = await supabaseClient.auth.getSession();
       currentUser = session?.user || null;
@@ -716,7 +715,6 @@
       promoBanner.style.display = "none";
     }
 
-    // モーダル制御
     window.openAuthModal = function(mode = "login") {
       authMode = mode;
       document.getElementById("authErrorMsg").textContent = "";
@@ -986,12 +984,24 @@
       submitBtn.disabled = true;
       submitBtn.textContent = "データベースに保存中...";
 
+      // 送信直前に最新のログインユーザーとポイントを取得
+      const { data: { user: latestUser } } = await supabaseClient.auth.getUser();
+      if (latestUser) {
+        currentUser = latestUser;
+        const { data: latestProf } = await supabaseClient
+          .from("profiles")
+          .select("*")
+          .eq("id", latestUser.id)
+          .single();
+        if (latestProf) currentProfile = latestProf;
+      }
+
+      const prevPoints = currentProfile ? Number(currentProfile.points) : 0;
+
       const pref = document.getElementById("prefecture").value;
       const baseCoord = PREF_COORDS[pref] || [35.6812, 139.7671];
       const lat = parseFloat(document.getElementById("latInput").value) || (baseCoord[0] + (Math.random() - 0.5) * 0.04);
       const lng = parseFloat(document.getElementById("lngInput").value) || (baseCoord[1] + (Math.random() - 0.5) * 0.04);
-
-      const prevPoints = currentProfile ? currentProfile.points : 0;
 
       const newRecord = {
         store_name: document.getElementById("storeName").value.trim(),
@@ -1022,8 +1032,9 @@
       await loadStoresFromSupabase();
       if (currentUser) {
         await refreshUserSession();
-        const gained = (currentProfile?.points || 0) - prevPoints;
-        alert(`店舗情報を登録しました！🎉 今回 +${gained} pt を獲得しました！`);
+        const afterPoints = currentProfile ? Number(currentProfile.points) : prevPoints;
+        const gained = Math.max(0, afterPoints - prevPoints);
+        alert(`店舗情報を登録しました！🎉 今回 +${gained} pt を獲得しました！（累計 ${afterPoints} pt）`);
       } else {
         alert("みんなの地図（共有データベース）に店舗情報を登録しました！");
       }
