@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ケージフリー・平飼い卵マップ｜Animal Welfare Japan</title>
+  <title>日本ケージフリー・平飼い卵マップ｜Animal Welfare Japan</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
   <style>
@@ -798,23 +798,36 @@
       renderMyPageUI(currentProfile);
     }
 
-    // 全プロフィールを読み込んでマップ＆ランキングを更新
+    // 全プロフィールを読み込んでマップ＆ランキングを更新（エラー詳細表示対応）
     async function loadProfilesAndLeaderboard() {
+      const tbody = document.getElementById("leaderboardBody");
       const { data, error } = await supabaseClient
         .from("profiles")
         .select("id, nickname, points, post_count")
-        .order("points", { ascending: false })
-        .order("post_count", { ascending: false });
+        .order("points", { ascending: false });
 
-      if (error || !data) return;
+      if (error) {
+        if (tbody) {
+          tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:#b91c1c;">ランキング取得エラー: ${escapeHtml(error.message)}</td></tr>`;
+        }
+        return;
+      }
+
+      if (!data || data.length === 0) {
+        if (tbody) {
+          tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--muted);">まだサポーターデータがありません。</td></tr>`;
+        }
+        return;
+      }
 
       profilesMap = {};
       data.forEach(p => {
         profilesMap[p.id] = p;
       });
 
-      const tbody = document.getElementById("leaderboardBody");
-      const top10 = data.filter(p => (p.points || 0) > 0 || (p.post_count || 0) > 0).slice(0, 10);
+      const top10 = data
+        .filter(p => (Number(p.points) || 0) > 0 || (Number(p.post_count) || 0) > 0)
+        .slice(0, 10);
 
       if (top10.length === 0) {
         tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--muted);">まだランキング対象者がいません。最初の投稿者になりましょう！</td></tr>`;
