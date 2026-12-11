@@ -30,7 +30,16 @@
     header {
       background: #103b21;
       color: #fff;
-      padding: 20px 16px;
+      padding: 18px 16px;
+    }
+    .header-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
     }
     .container {
       max-width: 1120px;
@@ -38,15 +47,78 @@
       padding: 0 16px;
     }
     header h1 {
-      margin: 0 0 6px;
-      font-size: 1.45rem;
+      margin: 0 0 4px;
+      font-size: 1.4rem;
       letter-spacing: 0.02em;
     }
     header p {
       margin: 0;
-      font-size: 0.9rem;
+      font-size: 0.88rem;
       color: #cde3d5;
     }
+    .header-auth-area {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .user-chip {
+      background: rgba(255,255,255,0.14);
+      border: 1px solid rgba(255,255,255,0.28);
+      color: #fff;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .user-chip:hover {
+      background: rgba(255,255,255,0.22);
+    }
+
+    /* マイページパネル */
+    .mypage-card {
+      display: none;
+      background: linear-gradient(135deg, #ffffff 0%, #f0fdf4 100%);
+      border: 1px solid #bbf7d0;
+      border-radius: 12px;
+      padding: 16px 20px;
+      margin: 16px auto 0;
+      box-shadow: 0 2px 6px rgba(16, 59, 33, 0.06);
+    }
+    .mypage-grid {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 16px;
+      align-items: center;
+    }
+    @media (max-width: 768px) {
+      .mypage-grid { grid-template-columns: 1fr; }
+    }
+    .rank-badge-large {
+      display: inline-block;
+      background: #103b21;
+      color: #fde68a;
+      font-weight: 700;
+      font-size: 0.9rem;
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 6px;
+    }
+    .progress-bar-bg {
+      width: 100%;
+      height: 10px;
+      background: #dcfce7;
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 8px 0 4px;
+    }
+    .progress-bar-fill {
+      height: 100%;
+      background: var(--primary);
+      width: 0%;
+      transition: width 0.4s ease;
+    }
+
     .stats-bar {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
@@ -144,6 +216,12 @@
       color: var(--text);
       border: 1px solid var(--border);
     }
+    button.header-btn {
+      background: #f59e0b;
+      color: #18221c;
+      padding: 8px 14px;
+      font-size: 0.85rem;
+    }
     button.report-btn {
       background: #fff;
       color: var(--primary);
@@ -155,6 +233,19 @@
     }
     button.report-btn:hover {
       background: var(--primary-light);
+    }
+    .point-promo-banner {
+      background: #fffbeb;
+      border: 1px solid #fcd34d;
+      color: #92400e;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 0.83rem;
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
     }
     .ocr-box {
       background: var(--primary-light);
@@ -246,17 +337,92 @@
       font-size: 0.84rem;
       margin-bottom: 14px;
     }
+
+    /* ログイン・新規登録モーダル */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.55);
+      z-index: 9999;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-box {
+      background: #fff;
+      border-radius: 14px;
+      max-width: 420px;
+      width: 100%;
+      padding: 22px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+    }
+    .modal-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-bottom: 16px;
+      background: #f1f5f9;
+      padding: 4px;
+      border-radius: 8px;
+    }
+    .modal-tab {
+      background: transparent;
+      color: var(--muted);
+      padding: 8px;
+      font-size: 0.88rem;
+    }
+    .modal-tab.active {
+      background: #fff;
+      color: var(--primary);
+      box-shadow: 0 1px 2px rgba(0,0,0,0.08);
+    }
   </style>
 </head>
 <body>
   <header>
-    <div class="container">
-      <h1>日本ケージフリー・平飼い卵マップ</h1>
-      <p>近くのスーパーで買える平飼い卵をみんなで共有し、日本の採卵鶏のアニマルウェルフェアを前進させる参加型データベース</p>
+    <div class="header-inner">
+      <div>
+        <h1>日本ケージフリー・平飼い卵マップ</h1>
+        <p>近くのスーパーで買える平飼い卵をみんなで共有し、日本の採卵鶏のアニマルウェルフェアを前進させる参加型データベース</p>
+      </div>
+      <div class="header-auth-area" id="headerAuthArea">
+        <button type="button" class="header-btn" id="openAuthModalBtn">ログイン / 新規登録（ポイント獲得）</button>
+      </div>
     </div>
   </header>
 
   <div class="container">
+    <!-- マイページ（ログイン時のみ表示） -->
+    <div class="mypage-card" id="myPageCard">
+      <div class="mypage-grid">
+        <div>
+          <span class="rank-badge-large" id="myRankBadge">🐣 ひよこサポーター</span>
+          <div style="font-size:1.15rem;font-weight:700;">
+            <span id="myNicknameDisplay">サポーター</span> さんのマイページ
+          </div>
+          <div style="font-size:0.84rem;color:var(--muted);margin-top:2px;">
+            累計ポイント：<strong style="color:var(--primary);font-size:1.05rem;" id="myPointsDisplay">0 pt</strong>
+            （投稿報告数：<span id="myPostCountDisplay">0</span> 件）
+          </div>
+          <div class="progress-bar-bg">
+            <div class="progress-bar-fill" id="myRankProgress"></div>
+          </div>
+          <div style="font-size:0.78rem;color:var(--muted);" id="myNextRankText">次のランクまであと 30 pt</div>
+        </div>
+        <div style="background:#fff;padding:12px;border-radius:10px;border:1px solid var(--border);">
+          <label for="nicknameEditInput">ニックネーム変更</label>
+          <div style="display:flex;gap:6px;">
+            <input type="text" id="nicknameEditInput" placeholder="新しいニックネーム" style="padding:7px 10px;font-size:0.85rem;" />
+            <button type="button" id="saveNicknameBtn" style="padding:7px 12px;font-size:0.82rem;white-space:nowrap;">保存</button>
+          </div>
+          <div style="margin-top:8px;text-align:right;">
+            <button type="button" class="secondary" id="logoutBtn" style="padding:5px 10px;font-size:0.78rem;">ログアウト</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- インパクト・集計サマリー -->
     <div class="stats-bar">
       <div class="stat-card">
@@ -314,6 +480,12 @@
       <div class="card" id="formCard">
         <h2 id="formTitle">スーパー情報を投稿する（全員の地図に共有）</h2>
 
+        <!-- ポイント獲得案内バナー -->
+        <div class="point-promo-banner" id="pointPromoBanner">
+          <span>🎁 <strong>ログインして投稿</strong>すると、新規店舗登録で <strong>+30pt</strong>・既存店追記で <strong>+10pt</strong> が貯まりランクが上がります！</span>
+          <button type="button" class="secondary" id="bannerLoginBtn" style="padding:5px 10px;font-size:0.78rem;white-space:nowrap;">ログイン</button>
+        </div>
+
         <!-- 既存店舗への追記モード通知バナー -->
         <div id="reportTargetBanner" class="report-target-banner">
           <span id="reportTargetText"></span>
@@ -323,7 +495,7 @@
         <!-- レシートOCR自動入力エリア -->
         <div class="ocr-box">
           <h3>📷 レシート撮影・アップロードで自動入力（OCR）</h3>
-          <p>平飼い卵を購入したレシートを撮影すると、店舗名・購入日・商品名・価格を自動で読み取り、下のフォームに入力します（レシート認証バッジも付与されます）。</p>
+          <p>平飼い卵を購入したレシートを撮影すると、店舗名・購入日・商品名・価格を自動で読み取り、下のフォームに入力します（レシート認証ボーナス <strong>+20pt</strong>）。</p>
           <input type="file" id="receiptInput" accept="image/*" capture="environment" />
           <div id="ocrStatus" class="note" style="margin-top:6px;font-weight:600;"></div>
         </div>
@@ -389,18 +561,43 @@
     </div>
   </div>
 
+  <!-- ログイン / 新規登録モーダル -->
+  <div class="modal-backdrop" id="authModal">
+    <div class="modal-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <strong style="font-size:1.05rem;">サポーターアカウント</strong>
+        <button type="button" class="secondary" id="closeAuthModalBtn" style="padding:4px 10px;font-size:0.8rem;">閉じる</button>
+      </div>
+      <div class="modal-tabs">
+        <button type="button" class="modal-tab active" id="tabLogin">ログイン</button>
+        <button type="button" class="modal-tab" id="tabSignup">新規登録（無料）</button>
+      </div>
+      <form id="authForm">
+        <div class="form-group" id="signupNicknameGroup" style="display:none;">
+          <label for="authNickname">ニックネーム（マイページ・ランキング用）*</label>
+          <input type="text" id="authNickname" placeholder="例：たまご好き太郎" />
+        </div>
+        <div class="form-group">
+          <label for="authEmail">メールアドレス *</label>
+          <input type="email" id="authEmail" required placeholder="example@email.com" />
+        </div>
+        <div class="form-group">
+          <label for="authPassword">パスワード（6文字以上）*</label>
+          <input type="password" id="authPassword" required minlength="6" placeholder="••••••" />
+        </div>
+        <div id="authErrorMsg" style="color:#b91c1c;font-size:0.82rem;margin-bottom:10px;"></div>
+        <button type="submit" id="authSubmitBtn" style="width:100%;">ログインする</button>
+      </form>
+    </div>
+  </div>
+
   <!-- Leaflet JS -->
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script>
     const SUPABASE_URL = "https://smgbhdnmhdjfwqpqpeqz.supabase.co";
     const SUPABASE_ANON_KEY = "sb_publishable_mUcxbaN35O9prmtF--PW1A_Sbxr9-gM";
 
-    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-      auth: {
-        persistSession: false,
-        autoRefreshToken: false
-      }
-    });
+    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
     const PREFECTURES = [
       "北海道","青森県","岩手県","宮城県","秋田県","山形県","福島県",
@@ -431,7 +628,25 @@
       "鹿児島県": [31.5602, 130.5581], "沖縄県": [26.2124, 127.6809]
     };
 
+    const RANKS = [
+      { min: 0, max: 30, title: "🐣 ひよこサポーター", nextTitle: "🐔 平飼いアンバサダー" },
+      { min: 30, max: 100, title: "🐔 平飼いアンバサダー", nextTitle: "🌿 ケージフリー推進リーダー" },
+      { min: 100, max: 300, title: "🌿 ケージフリー推進リーダー", nextTitle: "🏅 エシカル・エッグマイスター" },
+      { min: 300, max: 700, title: "🏅 エシカル・エッグマイスター", nextTitle: "👑 アニマルウェルフェア守護神" },
+      { min: 700, max: 999999, title: "👑 アニマルウェルフェア守護神", nextTitle: null }
+    ];
+
+    function getRankInfo(points) {
+      for (const r of RANKS) {
+        if (points >= r.min && points < r.max) return r;
+      }
+      return RANKS[0];
+    }
+
     let stores = [];
+    let currentUser = null;
+    let currentProfile = null;
+    let authMode = "login"; // "login" or "signup"
 
     const map = L.map("map").setView([35.6812, 139.7671], 6);
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
@@ -450,6 +665,137 @@
       document.getElementById("purchaseDate").value = new Date().toISOString().slice(0, 10);
     }
 
+    // 認証状態とマイページの更新
+    async function refreshUserSession() {
+      const { data: { session } } = await supabaseClient.auth.getSession();
+      currentUser = session?.user || null;
+
+      const headerArea = document.getElementById("headerAuthArea");
+      const myPageCard = document.getElementById("myPageCard");
+      const promoBanner = document.getElementById("pointPromoBanner");
+
+      if (!currentUser) {
+        currentProfile = null;
+        headerArea.innerHTML = `<button type="button" class="header-btn" onclick="openAuthModal('login')">ログイン / 新規登録（ポイント獲得）</button>`;
+        myPageCard.style.display = "none";
+        promoBanner.style.display = "flex";
+        return;
+      }
+
+      const { data: profile } = await supabaseClient
+        .from("profiles")
+        .select("*")
+        .eq("id", currentUser.id)
+        .single();
+
+      currentProfile = profile || { nickname: "サポーター", points: 0, post_count: 0 };
+      const rank = getRankInfo(currentProfile.points);
+
+      headerArea.innerHTML = `
+        <span class="user-chip" onclick="document.getElementById('myPageCard').scrollIntoView({behavior:'smooth'})">
+          ${rank.title}｜${currentProfile.nickname}（${currentProfile.points} pt）
+        </span>
+      `;
+
+      document.getElementById("myRankBadge").textContent = rank.title;
+      document.getElementById("myNicknameDisplay").textContent = currentProfile.nickname;
+      document.getElementById("nicknameEditInput").value = currentProfile.nickname;
+      document.getElementById("myPointsDisplay").textContent = `${currentProfile.points} pt`;
+      document.getElementById("myPostCountDisplay").textContent = currentProfile.post_count || 0;
+
+      if (rank.nextTitle) {
+        const progress = Math.min(100, Math.round(((currentProfile.points - rank.min) / (rank.max - rank.min)) * 100));
+        document.getElementById("myRankProgress").style.width = `${progress}%`;
+        document.getElementById("myNextRankText").textContent = `次のランク「${rank.nextTitle}」まであと ${rank.max - currentProfile.points} pt`;
+      } else {
+        document.getElementById("myRankProgress").style.width = "100%";
+        document.getElementById("myNextRankText").textContent = "最高ランクに到達しました！";
+      }
+
+      myPageCard.style.display = "block";
+      promoBanner.style.display = "none";
+    }
+
+    // モーダル制御
+    window.openAuthModal = function(mode = "login") {
+      authMode = mode;
+      document.getElementById("authErrorMsg").textContent = "";
+      document.getElementById("authModal").style.display = "flex";
+      updateAuthModalUI();
+    };
+
+    function updateAuthModalUI() {
+      const isSignup = authMode === "signup";
+      document.getElementById("tabLogin").classList.toggle("active", !isSignup);
+      document.getElementById("tabSignup").classList.toggle("active", isSignup);
+      document.getElementById("signupNicknameGroup").style.display = isSignup ? "block" : "none";
+      document.getElementById("authSubmitBtn").textContent = isSignup ? "新規登録してマイページを作る" : "ログインする";
+    }
+
+    document.getElementById("tabLogin").addEventListener("click", () => { authMode = "login"; updateAuthModalUI(); });
+    document.getElementById("tabSignup").addEventListener("click", () => { authMode = "signup"; updateAuthModalUI(); });
+    document.getElementById("closeAuthModalBtn").addEventListener("click", () => {
+      document.getElementById("authModal").style.display = "none";
+    });
+    document.getElementById("bannerLoginBtn").addEventListener("click", () => openAuthModal("login"));
+
+    document.getElementById("authForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const email = document.getElementById("authEmail").value.trim();
+      const password = document.getElementById("authPassword").value;
+      const nickname = document.getElementById("authNickname").value.trim() || "ケージフリーサポーター";
+      const errEl = document.getElementById("authErrorMsg");
+      const btn = document.getElementById("authSubmitBtn");
+
+      errEl.textContent = "";
+      btn.disabled = true;
+
+      if (authMode === "signup") {
+        const { error } = await supabaseClient.auth.signUp({
+          email,
+          password,
+          options: { data: { nickname } }
+        });
+        btn.disabled = false;
+        if (error) {
+          errEl.textContent = "登録エラー: " + error.message;
+          return;
+        }
+        document.getElementById("authModal").style.display = "none";
+        await refreshUserSession();
+        alert("サポーター登録が完了しました！投稿するたびにポイントが貯まります。");
+      } else {
+        const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
+        btn.disabled = false;
+        if (error) {
+          errEl.textContent = "ログイン失敗: メールアドレスまたはパスワードを確認してください。";
+          return;
+        }
+        document.getElementById("authModal").style.display = "none";
+        await refreshUserSession();
+      }
+    });
+
+    document.getElementById("logoutBtn").addEventListener("click", async () => {
+      await supabaseClient.auth.signOut();
+      await refreshUserSession();
+    });
+
+    document.getElementById("saveNicknameBtn").addEventListener("click", async () => {
+      if (!currentUser) return;
+      const newName = document.getElementById("nicknameEditInput").value.trim();
+      if (!newName) return alert("ニックネームを入力してください。");
+
+      const { error } = await supabaseClient
+        .from("profiles")
+        .update({ nickname: newName })
+        .eq("id", currentUser.id);
+
+      if (error) return alert("更新に失敗しました: " + error.message);
+      await refreshUserSession();
+      alert("ニックネームを更新しました！");
+    });
+
     async function loadStoresFromSupabase() {
       const badge = document.getElementById("dbStatusBadge");
       const banner = document.getElementById("errorBanner");
@@ -462,7 +808,6 @@
         .order("created_at", { ascending: false });
 
       if (error) {
-        console.error("Supabase読み込みエラー詳細:", error);
         badge.textContent = "DB接続エラー";
         badge.style.background = "#fee2e2";
         badge.style.color = "#991b1b";
@@ -501,7 +846,6 @@
       });
     }
 
-    // 既存店舗への情報追記フォームをセットする共通関数
     window.prefillReportForStore = function(storeId) {
       const target = stores.find(s => String(s.id) === String(storeId));
       if (!target) return;
@@ -601,7 +945,6 @@
       updateStats();
     }
 
-    // レシートOCR処理（プロトタイプ入力補助）
     document.getElementById("receiptInput").addEventListener("change", async (e) => {
       const file = e.target.files[0];
       if (!file) return;
@@ -621,7 +964,6 @@
       }, 900);
     });
 
-    // 現在地取得
     document.getElementById("locateMeBtn").addEventListener("click", () => {
       if (!navigator.geolocation) return alert("お使いのブラウザは位置情報に対応していません。");
       navigator.geolocation.getCurrentPosition(pos => {
@@ -638,7 +980,6 @@
       }, () => alert("位置情報の取得が許可されませんでした。"));
     });
 
-    // フォーム登録（Supabaseへ保存）
     document.getElementById("ugcForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       const submitBtn = document.getElementById("submitBtn");
@@ -649,6 +990,8 @@
       const baseCoord = PREF_COORDS[pref] || [35.6812, 139.7671];
       const lat = parseFloat(document.getElementById("latInput").value) || (baseCoord[0] + (Math.random() - 0.5) * 0.04);
       const lng = parseFloat(document.getElementById("lngInput").value) || (baseCoord[1] + (Math.random() - 0.5) * 0.04);
+
+      const prevPoints = currentProfile ? currentProfile.points : 0;
 
       const newRecord = {
         store_name: document.getElementById("storeName").value.trim(),
@@ -661,6 +1004,7 @@
         comment: document.getElementById("comment").value.trim(),
         verified: document.getElementById("isReceiptVerified").value === "true",
         source: "user_ugc",
+        user_id: currentUser ? currentUser.id : null,
         lat,
         lng
       };
@@ -676,6 +1020,14 @@
       }
 
       await loadStoresFromSupabase();
+      if (currentUser) {
+        await refreshUserSession();
+        const gained = (currentProfile?.points || 0) - prevPoints;
+        alert(`店舗情報を登録しました！🎉 今回 +${gained} pt を獲得しました！`);
+      } else {
+        alert("みんなの地図（共有データベース）に店舗情報を登録しました！");
+      }
+
       map.setView([lat, lng], 14);
       e.target.reset();
       document.getElementById("latInput").value = "";
@@ -684,7 +1036,6 @@
       document.getElementById("purchaseDate").value = new Date().toISOString().slice(0, 10);
       document.getElementById("isReceiptVerified").value = "false";
       document.getElementById("ocrStatus").textContent = "";
-      alert("みんなの地図（共有データベース）に店舗情報を登録しました！");
     });
 
     ["searchInput", "prefFilter", "statusFilter", "sourceFilter"].forEach(id => {
@@ -693,6 +1044,7 @@
     });
 
     initSelects();
+    refreshUserSession();
     loadStoresFromSupabase();
   </script>
 </body>
