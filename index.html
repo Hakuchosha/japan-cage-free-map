@@ -136,7 +136,7 @@
       display: grid;
       grid-template-columns: 1.35fr 1fr;
       gap: 20px;
-      margin-bottom: 48px;
+      margin-bottom: 28px;
     }
     @media (max-width: 900px) {
       .main-grid { grid-template-columns: 1fr; }
@@ -291,6 +291,17 @@
       transition: background 0.15s;
     }
     .store-item:hover { background: #f3f8f5; }
+    .contributor-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.75rem;
+      color: #374151;
+      background: #f3f4f6;
+      padding: 2px 8px;
+      border-radius: 6px;
+      margin-top: 5px;
+    }
     .badge {
       display: inline-block;
       font-size: 0.72rem;
@@ -334,6 +345,37 @@
       border-radius: 8px;
       font-size: 0.84rem;
       margin-bottom: 14px;
+    }
+
+    /* ランキング（リーダーボード）セクション */
+    .leaderboard-card {
+      margin-bottom: 48px;
+    }
+    .leaderboard-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+    .leaderboard-table th {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 2px solid var(--border);
+      color: var(--muted);
+      font-size: 0.8rem;
+    }
+    .leaderboard-table td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .leaderboard-table tr.is-me {
+      background: #f0fdf4;
+      font-weight: 600;
+    }
+    .rank-medal {
+      font-size: 1.1rem;
+      font-weight: 700;
+      display: inline-block;
+      min-width: 28px;
     }
 
     /* ログイン・新規登録モーダル */
@@ -557,6 +599,30 @@
         </form>
       </div>
     </div>
+
+    <!-- 貢献サポーターランキング（TOP10） -->
+    <div class="card leaderboard-card">
+      <h2>
+        <span>🏆 ケージフリー貢献サポーター ランキング（TOP 10）</span>
+        <span style="font-size:0.8rem;font-weight:400;color:var(--muted);">新規開拓 +30pt / 既存店情報追記 +10pt / レシート認証 +20pt</span>
+      </h2>
+      <div style="overflow-x:auto;">
+        <table class="leaderboard-table">
+          <thead>
+            <tr>
+              <th style="width:65px;">順位</th>
+              <th>サポーター名</th>
+              <th>現在のランク称号</th>
+              <th style="text-align:right;">投稿数</th>
+              <th style="text-align:right;">累計ポイント</th>
+            </tr>
+          </thead>
+          <tbody id="leaderboardBody">
+            <tr><td colspan="5" style="text-align:center;color:var(--muted);">ランキングを読み込み中...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
   </div>
 
   <!-- ログイン / 新規登録モーダル -->
@@ -640,7 +706,17 @@
       return RANKS[0];
     }
 
+    function escapeHtml(str) {
+      if (!str) return "";
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
     let stores = [];
+    let profilesMap = {};
     let currentUser = null;
     let currentProfile = null;
     let authMode = "login";
@@ -679,7 +755,7 @@
 
       headerArea.innerHTML = `
         <span class="user-chip" onclick="document.getElementById('myPageCard').scrollIntoView({behavior:'smooth'})">
-          ${rank.title}｜${profile.nickname}（${pts} pt）
+          ${rank.title}｜${escapeHtml(profile.nickname)}（${pts} pt）
         </span>
       `;
 
@@ -720,6 +796,47 @@
 
       currentProfile = profile || { nickname: "サポーター", points: 0, post_count: 0 };
       renderMyPageUI(currentProfile);
+    }
+
+    // 全プロフィールを読み込んでマップ＆ランキングを更新
+    async function loadProfilesAndLeaderboard() {
+      const { data, error } = await supabaseClient
+        .from("profiles")
+        .select("id, nickname, points, post_count")
+        .order("points", { ascending: false })
+        .order("post_count", { ascending: false });
+
+      if (error || !data) return;
+
+      profilesMap = {};
+      data.forEach(p => {
+        profilesMap[p.id] = p;
+      });
+
+      const tbody = document.getElementById("leaderboardBody");
+      const top10 = data.filter(p => (p.points || 0) > 0 || (p.post_count || 0) > 0).slice(0, 10);
+
+      if (top10.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--muted);">まだランキング対象者がいません。最初の投稿者になりましょう！</td></tr>`;
+        return;
+      }
+
+      const medals = ["🥇", "🥈", "🥉"];
+      tbody.innerHTML = top10.map((p, idx) => {
+        const pts = Number(p.points) || 0;
+        const rank = getRankInfo(pts);
+        const rankLabel = idx < 3 ? `<span class="rank-medal">${medals[idx]}</span>` : `<span class="rank-medal">${idx + 1}位</span>`;
+        const isMe = currentUser && currentUser.id === p.id;
+        return `
+          <tr class="${isMe ? "is-me" : ""}">
+            <td>${rankLabel}</td>
+            <td>${escapeHtml(p.nickname)} ${isMe ? `<span class="badge">あなた</span>` : ""}</td>
+            <td><span class="badge">${rank.title}</span></td>
+            <td style="text-align:right;">${p.post_count || 0} 件</td>
+            <td style="text-align:right;font-weight:700;color:var(--primary);">${pts} pt</td>
+          </tr>
+        `;
+      }).join("");
     }
 
     window.openAuthModal = function(mode = "login") {
@@ -768,6 +885,7 @@
         }
         document.getElementById("authModal").style.display = "none";
         await refreshUserSession();
+        await loadProfilesAndLeaderboard();
         alert("サポーター登録が完了しました！投稿するたびにポイントが貯まります。");
       } else {
         const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
@@ -778,12 +896,14 @@
         }
         document.getElementById("authModal").style.display = "none";
         await refreshUserSession();
+        await loadProfilesAndLeaderboard();
       }
     });
 
     document.getElementById("logoutBtn").addEventListener("click", async () => {
       await supabaseClient.auth.signOut();
       await refreshUserSession();
+      await loadProfilesAndLeaderboard();
     });
 
     document.getElementById("saveNicknameBtn").addEventListener("click", async () => {
@@ -798,6 +918,8 @@
 
       if (error) return alert("更新に失敗しました: " + error.message);
       await refreshUserSession();
+      await loadProfilesAndLeaderboard();
+      renderMapAndList();
       alert("ニックネームを更新しました！");
     });
 
@@ -806,6 +928,8 @@
       const banner = document.getElementById("errorBanner");
       badge.textContent = "同期中...";
       banner.style.display = "none";
+
+      await loadProfilesAndLeaderboard();
 
       const { data, error } = await supabaseClient
         .from("stores")
@@ -892,6 +1016,16 @@
       return `${sourceBadge} ${verifiedBadge}`;
     }
 
+    function buildContributorHtml(store) {
+      if (store.source === "official_list") return "";
+      if (store.user_id && profilesMap[store.user_id]) {
+        const prof = profilesMap[store.user_id];
+        const rank = getRankInfo(Number(prof.points) || 0);
+        return `<div class="contributor-tag">投稿者：<strong>${escapeHtml(prof.nickname)}</strong>（${rank.title}）</div>`;
+      }
+      return `<div class="contributor-tag">投稿者：ゲストサポーター</div>`;
+    }
+
     function renderMapAndList() {
       markersLayer.clearLayers();
       const listEl = document.getElementById("storeList");
@@ -902,21 +1036,25 @@
         if (!store.lat || !store.lng) return;
         const marker = L.marker([store.lat, store.lng]).addTo(markersLayer);
         const badgesHtml = buildSourceBadges(store);
+        const contributorHtml = buildContributorHtml(store);
 
         marker.bindPopup(`
           <div style="min-width:220px;">
-            <strong>${store.store_name}</strong><br/>
+            <strong>${escapeHtml(store.store_name)}</strong><br/>
             <div style="margin:4px 0;display:flex;flex-wrap:wrap;gap:4px;">
-              <span class="badge">${store.availability}</span>
+              <span class="badge">${escapeHtml(store.availability)}</span>
               ${badgesHtml}
             </div>
-            <small>${store.address}</small><br/>
+            <small>${escapeHtml(store.address)}</small><br/>
             <div style="margin-top:6px;font-size:0.85rem;">
-              商品：${store.product_name}${store.price ? `（${store.price}円）` : ""}<br/>
-              最終確認：${store.purchase_date}<br/>
-              ${store.comment ? `メモ：${store.comment}` : ""}
+              商品：${escapeHtml(store.product_name)}${store.price ? `（${store.price}円）` : ""}<br/>
+              最終確認：${escapeHtml(store.purchase_date)}<br/>
+              ${store.comment ? `メモ：${escapeHtml(store.comment)}<br/>` : ""}
             </div>
-            <button type="button" class="report-btn" onclick="prefillReportForStore('${store.id}')">📝 この店舗の購入情報・価格を報告</button>
+            ${contributorHtml}
+            <div>
+              <button type="button" class="report-btn" onclick="prefillReportForStore('${store.id}')">📝 この店舗の購入情報・価格を報告</button>
+            </div>
           </div>
         `);
 
@@ -924,13 +1062,14 @@
         item.className = "store-item";
         item.innerHTML = `
           <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px;flex-wrap:wrap;">
-            <strong>${store.store_name}</strong>
+            <strong>${escapeHtml(store.store_name)}</strong>
             <div style="display:flex;flex-wrap:wrap;gap:4px;">
-              <span class="badge">${store.availability}</span>
+              <span class="badge">${escapeHtml(store.availability)}</span>
               ${badgesHtml}
             </div>
           </div>
-          <div style="font-size:0.82rem;color:#526358;margin-top:3px;">${store.address}｜${store.product_name}${store.price ? `（約${store.price}円）` : ""}</div>
+          <div style="font-size:0.82rem;color:#526358;margin-top:3px;">${escapeHtml(store.address)}｜${escapeHtml(store.product_name)}${store.price ? `（約${store.price}円）` : ""}</div>
+          ${contributorHtml}
           <div>
             <button type="button" class="report-btn" data-report-id="${store.id}">📝 この店舗の購入情報・価格を報告</button>
           </div>
@@ -1029,14 +1168,13 @@
         return;
       }
 
-      await loadStoresFromSupabase();
-
       if (currentUser) {
-        // 専用RPCを呼び出して確実にポイント加算＆最新残高取得
         const { data: ptRes, error: ptErr } = await supabaseClient.rpc("add_user_points", {
           p_is_existing_store: isExistingStore,
           p_is_verified: isVerifiedVal
         });
+
+        await loadStoresFromSupabase();
 
         if (ptErr) {
           alert("店舗は保存されましたが、ポイント加算でエラーが発生しました: " + ptErr.message);
@@ -1051,6 +1189,7 @@
           alert(`店舗情報を登録しました！🎉 今回 +${ptRes.gained} pt を獲得しました！（累計 ${ptRes.points} pt）`);
         }
       } else {
+        await loadStoresFromSupabase();
         alert("みんなの地図（共有データベース）に店舗情報を登録しました！");
       }
 
@@ -1070,8 +1209,9 @@
     });
 
     initSelects();
-    refreshUserSession();
-    loadStoresFromSupabase();
+    refreshUserSession().then(() => {
+      loadStoresFromSupabase();
+    });
   </script>
 </body>
 </html>
