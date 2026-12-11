@@ -3,10 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>日本ケージフリー・平飼い卵マップ｜Animal Welfare Japan</title>
-  <!-- Leaflet CSS (OpenStreetMapベース) -->
+  <title>ケージフリー・平飼い卵マップ｜Animal Welfare Japan</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <!-- Supabase JS Client (最新安定版) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.min.js"></script>
   <style>
     :root {
@@ -591,7 +589,6 @@
     </div>
   </div>
 
-  <!-- Leaflet JS -->
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script>
     const SUPABASE_URL = "https://smgbhdnmhdjfwqpqpeqz.supabase.co";
@@ -665,19 +662,53 @@
       document.getElementById("purchaseDate").value = new Date().toISOString().slice(0, 10);
     }
 
-    async function refreshUserSession() {
-      const { data: { session } } = await supabaseClient.auth.getSession();
-      currentUser = session?.user || null;
-
+    function renderMyPageUI(profile) {
       const headerArea = document.getElementById("headerAuthArea");
       const myPageCard = document.getElementById("myPageCard");
       const promoBanner = document.getElementById("pointPromoBanner");
 
-      if (!currentUser) {
-        currentProfile = null;
+      if (!currentUser || !profile) {
         headerArea.innerHTML = `<button type="button" class="header-btn" onclick="openAuthModal('login')">ログイン / 新規登録（ポイント獲得）</button>`;
         myPageCard.style.display = "none";
         promoBanner.style.display = "flex";
+        return;
+      }
+
+      const pts = Number(profile.points) || 0;
+      const rank = getRankInfo(pts);
+
+      headerArea.innerHTML = `
+        <span class="user-chip" onclick="document.getElementById('myPageCard').scrollIntoView({behavior:'smooth'})">
+          ${rank.title}｜${profile.nickname}（${pts} pt）
+        </span>
+      `;
+
+      document.getElementById("myRankBadge").textContent = rank.title;
+      document.getElementById("myNicknameDisplay").textContent = profile.nickname;
+      document.getElementById("nicknameEditInput").value = profile.nickname;
+      document.getElementById("myPointsDisplay").textContent = `${pts} pt`;
+      document.getElementById("myPostCountDisplay").textContent = profile.post_count || 0;
+
+      if (rank.nextTitle) {
+        const progress = Math.min(100, Math.round(((pts - rank.min) / (rank.max - rank.min)) * 100));
+        document.getElementById("myRankProgress").style.width = `${progress}%`;
+        document.getElementById("myNextRankText").textContent = `次のランク「${rank.nextTitle}」まであと ${rank.max - pts} pt`;
+      } else {
+        document.getElementById("myRankProgress").style.width = "100%";
+        document.getElementById("myNextRankText").textContent = "最高ランクに到達しました！";
+      }
+
+      myPageCard.style.display = "block";
+      promoBanner.style.display = "none";
+    }
+
+    async function refreshUserSession() {
+      const { data: { session } } = await supabaseClient.auth.getSession();
+      currentUser = session?.user || null;
+
+      if (!currentUser) {
+        currentProfile = null;
+        renderMyPageUI(null);
         return;
       }
 
@@ -688,31 +719,7 @@
         .single();
 
       currentProfile = profile || { nickname: "サポーター", points: 0, post_count: 0 };
-      const rank = getRankInfo(currentProfile.points);
-
-      headerArea.innerHTML = `
-        <span class="user-chip" onclick="document.getElementById('myPageCard').scrollIntoView({behavior:'smooth'})">
-          ${rank.title}｜${currentProfile.nickname}（${currentProfile.points} pt）
-        </span>
-      `;
-
-      document.getElementById("myRankBadge").textContent = rank.title;
-      document.getElementById("myNicknameDisplay").textContent = currentProfile.nickname;
-      document.getElementById("nicknameEditInput").value = currentProfile.nickname;
-      document.getElementById("myPointsDisplay").textContent = `${currentProfile.points} pt`;
-      document.getElementById("myPostCountDisplay").textContent = currentProfile.post_count || 0;
-
-      if (rank.nextTitle) {
-        const progress = Math.min(100, Math.round(((currentProfile.points - rank.min) / (rank.max - rank.min)) * 100));
-        document.getElementById("myRankProgress").style.width = `${progress}%`;
-        document.getElementById("myNextRankText").textContent = `次のランク「${rank.nextTitle}」まであと ${rank.max - currentProfile.points} pt`;
-      } else {
-        document.getElementById("myRankProgress").style.width = "100%";
-        document.getElementById("myNextRankText").textContent = "最高ランクに到達しました！";
-      }
-
-      myPageCard.style.display = "block";
-      promoBanner.style.display = "none";
+      renderMyPageUI(currentProfile);
     }
 
     window.openAuthModal = function(mode = "login") {
@@ -984,19 +991,12 @@
       submitBtn.disabled = true;
       submitBtn.textContent = "データベースに保存中...";
 
-      // 送信直前に最新のログインユーザーとポイントを取得
       const { data: { user: latestUser } } = await supabaseClient.auth.getUser();
-      if (latestUser) {
-        currentUser = latestUser;
-        const { data: latestProf } = await supabaseClient
-          .from("profiles")
-          .select("*")
-          .eq("id", latestUser.id)
-          .single();
-        if (latestProf) currentProfile = latestProf;
-      }
+      if (latestUser) currentUser = latestUser;
 
-      const prevPoints = currentProfile ? Number(currentProfile.points) : 0;
+      const storeNameVal = document.getElementById("storeName").value.trim();
+      const isExistingStore = stores.some(s => s.store_name === storeNameVal);
+      const isVerifiedVal = document.getElementById("isReceiptVerified").value === "true";
 
       const pref = document.getElementById("prefecture").value;
       const baseCoord = PREF_COORDS[pref] || [35.6812, 139.7671];
@@ -1004,7 +1004,7 @@
       const lng = parseFloat(document.getElementById("lngInput").value) || (baseCoord[1] + (Math.random() - 0.5) * 0.04);
 
       const newRecord = {
-        store_name: document.getElementById("storeName").value.trim(),
+        store_name: storeNameVal,
         prefecture: pref,
         address: document.getElementById("address").value.trim(),
         product_name: document.getElementById("productName").value.trim(),
@@ -1012,7 +1012,7 @@
         availability: document.getElementById("availability").value,
         purchase_date: document.getElementById("purchaseDate").value,
         comment: document.getElementById("comment").value.trim(),
-        verified: document.getElementById("isReceiptVerified").value === "true",
+        verified: isVerifiedVal,
         source: "user_ugc",
         user_id: currentUser ? currentUser.id : null,
         lat,
@@ -1030,11 +1030,26 @@
       }
 
       await loadStoresFromSupabase();
+
       if (currentUser) {
-        await refreshUserSession();
-        const afterPoints = currentProfile ? Number(currentProfile.points) : prevPoints;
-        const gained = Math.max(0, afterPoints - prevPoints);
-        alert(`店舗情報を登録しました！🎉 今回 +${gained} pt を獲得しました！（累計 ${afterPoints} pt）`);
+        // 専用RPCを呼び出して確実にポイント加算＆最新残高取得
+        const { data: ptRes, error: ptErr } = await supabaseClient.rpc("add_user_points", {
+          p_is_existing_store: isExistingStore,
+          p_is_verified: isVerifiedVal
+        });
+
+        if (ptErr) {
+          alert("店舗は保存されましたが、ポイント加算でエラーが発生しました: " + ptErr.message);
+        } else if (ptRes) {
+          if (currentProfile) {
+            currentProfile.points = ptRes.points;
+            currentProfile.post_count = ptRes.post_count;
+            renderMyPageUI(currentProfile);
+          } else {
+            await refreshUserSession();
+          }
+          alert(`店舗情報を登録しました！🎉 今回 +${ptRes.gained} pt を獲得しました！（累計 ${ptRes.points} pt）`);
+        }
       } else {
         alert("みんなの地図（共有データベース）に店舗情報を登録しました！");
       }
