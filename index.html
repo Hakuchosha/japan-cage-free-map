@@ -74,7 +74,7 @@
       background: rgba(255,255,255,0.22);
     }
 
-    /* メインナビゲーションタブ（スーパー地図 / 養鶏場お取り寄せ） */
+    /* メインナビゲーションタブ */
     .main-nav-tabs {
       max-width: 1120px;
       margin: 0 auto;
@@ -288,6 +288,17 @@
       color: #18221c;
       border-color: #d97706;
     }
+    button.farm-jump-btn {
+      background: #eef2ff;
+      color: #3730a3;
+      border: 1px solid #c7d2fe;
+      padding: 4px 10px;
+      font-size: 0.76rem;
+      border-radius: 6px;
+    }
+    button.farm-jump-btn:hover {
+      background: #e0e7ff;
+    }
     .point-promo-banner {
       background: #fffbeb;
       border: 1px solid #fcd34d;
@@ -417,7 +428,7 @@
     }
     .farm-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
       gap: 16px;
       margin-bottom: 32px;
     }
@@ -430,6 +441,22 @@
       flex-direction: column;
       justify-content: space-between;
       box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+      transition: box-shadow 0.2s, border-color 0.2s;
+    }
+    .farm-card.highlighted {
+      border: 2px solid #f59e0b;
+      box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.18);
+    }
+    .farm-rating-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #f8faf8;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      margin: 10px 0 8px;
+      font-size: 0.82rem;
     }
     .farm-shop-link {
       display: block;
@@ -441,11 +468,19 @@
       font-size: 0.9rem;
       padding: 10px 14px;
       border-radius: 8px;
-      margin-top: 14px;
+      margin-top: 8px;
       transition: opacity 0.15s;
     }
     .farm-shop-link:hover {
       opacity: 0.9;
+    }
+    .review-item {
+      border-bottom: 1px solid var(--border);
+      padding: 10px 0;
+      font-size: 0.86rem;
+    }
+    .review-item:last-child {
+      border-bottom: none;
     }
 
     /* ランキング（リーダーボード）セクション */
@@ -493,8 +528,10 @@
     .modal-box {
       background: #fff;
       border-radius: 14px;
-      max-width: 440px;
+      max-width: 460px;
       width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
       padding: 22px;
       box-shadow: 0 10px 25px rgba(0,0,0,0.22);
     }
@@ -621,7 +658,7 @@
     </div>
 
     <!-- ========================================== -->
-    <!-- ビュー1：近くのスーパー地図＆ランキング（既存） -->
+    <!-- ビュー1：近くのスーパー地図＆ランキング -->
     <!-- ========================================== -->
     <div id="viewMapSection">
       <div class="stats-bar">
@@ -761,7 +798,7 @@
       <div class="card leaderboard-card">
         <h2>
           <span>🏆 ケージフリー貢献サポーター ランキング（TOP 10）</span>
-          <span style="font-size:0.8rem;font-weight:400;color:var(--muted);">新規 +30pt / 追記 +10pt / レシート認証 +20pt / 🥚参考になった +2pt</span>
+          <span style="font-size:0.8rem;font-weight:400;color:var(--muted);">新規 +30pt / 追記 +10pt / レビュー +15pt / レシート +20pt / 🥚いいね +2pt</span>
         </h2>
         <div style="overflow-x:auto;">
           <table class="leaderboard-table">
@@ -770,7 +807,7 @@
                 <th style="width:65px;">順位</th>
                 <th>サポーター名</th>
                 <th>現在のランク称号</th>
-                <th style="text-align:right;">投稿数</th>
+                <th style="text-align:right;">貢献数</th>
                 <th style="text-align:right;">累計ポイント</th>
               </tr>
             </thead>
@@ -783,7 +820,7 @@
     </div>
 
     <!-- ========================================== -->
-    <!-- ビュー2：全国の平飼い養鶏場・お取り寄せ一覧（新規） -->
+    <!-- ビュー2：全国の平飼い養鶏場・お取り寄せ一覧 -->
     <!-- ========================================== -->
     <div id="viewFarmsSection" style="display:none;">
       <div class="farm-hero">
@@ -875,6 +912,44 @@
             <textarea id="reqDescription" rows="3" required placeholder="例：広々とした鶏舎でストレスなく育てています。国産飼料100%使用。"></textarea>
           </div>
           <button type="submit" id="reqFarmSubmitBtn">掲載リクエストを送信する（無料）</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- 養鶏場レビュー閲覧＆投稿モーダル -->
+  <div class="modal-backdrop" id="farmReviewModal">
+    <div class="modal-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <strong style="font-size:1.05rem;" id="reviewModalFarmName">養鶏場レビュー</strong>
+        <button type="button" class="secondary" id="closeReviewModalBtn" style="padding:4px 10px;font-size:0.8rem;">閉じる</button>
+      </div>
+
+      <div id="farmReviewsList" style="max-height:220px;overflow-y:auto;margin-bottom:14px;border-top:1px solid var(--border);">
+        <p style="color:var(--muted);font-size:0.85rem;">読み込み中...</p>
+      </div>
+
+      <div style="background:#f8faf8;padding:12px;border-radius:10px;border:1px solid var(--border);">
+        <div style="font-size:0.88rem;font-weight:700;margin-bottom:6px;color:var(--primary);">
+          ✍️ 購入・応援レビューを書く（ログインで +15pt 獲得）
+        </div>
+        <form id="farmReviewForm">
+          <input type="hidden" id="reviewTargetFarmId" />
+          <div class="form-group">
+            <label for="reviewRating">おすすめ度 *</label>
+            <select id="reviewRating" required>
+              <option value="5">★★★★★（5 - 大変おすすめ）</option>
+              <option value="4">★★★★☆（4 - おすすめ）</option>
+              <option value="3">★★★☆☆（3 - 普通）</option>
+              <option value="2">★★☆☆☆（2 - やや不満）</option>
+              <option value="1">★☆☆☆☆（1 - 不満）</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="reviewComment">味・黄身の色・梱包や生産者への応援メッセージ *</label>
+            <textarea id="reviewComment" rows="2" required placeholder="例：黄身が濃くて生臭さがなく最高でした！定期便を利用しています。"></textarea>
+          </div>
+          <button type="submit" id="submitReviewBtn" style="width:100%;">レビューを投稿して +15pt 獲得</button>
         </form>
       </div>
     </div>
@@ -999,6 +1074,7 @@
 
     let stores = [];
     let farms = [];
+    let farmReviewsMap = {};
     let profilesMap = {};
     let likedStoreIds = new Set(JSON.parse(localStorage.getItem("cf_liked_stores") || "[]"));
     let currentUser = null;
@@ -1006,6 +1082,7 @@
     let authMode = "login";
     let map = null;
     let markersLayer = null;
+    let highlightedFarmId = null;
 
     function initMap() {
       const mapEl = document.getElementById("map");
@@ -1024,23 +1101,50 @@
       }, 200);
     }
 
-    // ナビゲーションタブ切り替え
-    document.getElementById("navTabMap").addEventListener("click", () => {
-      document.getElementById("navTabMap").classList.add("active");
-      document.getElementById("navTabFarms").classList.remove("active");
-      document.getElementById("viewMapSection").style.display = "block";
-      document.getElementById("viewFarmsSection").style.display = "none";
-      if (map) {
-        setTimeout(() => map.invalidateSize(), 100);
+    function switchToTab(tabName) {
+      if (tabName === "map") {
+        document.getElementById("navTabMap").classList.add("active");
+        document.getElementById("navTabFarms").classList.remove("active");
+        document.getElementById("viewMapSection").style.display = "block";
+        document.getElementById("viewFarmsSection").style.display = "none";
+        if (map) setTimeout(() => map.invalidateSize(), 100);
+      } else {
+        document.getElementById("navTabFarms").classList.add("active");
+        document.getElementById("navTabMap").classList.remove("active");
+        document.getElementById("viewMapSection").style.display = "none";
+        document.getElementById("viewFarmsSection").style.display = "block";
       }
-    });
+    }
 
-    document.getElementById("navTabFarms").addEventListener("click", () => {
-      document.getElementById("navTabFarms").classList.add("active");
-      document.getElementById("navTabMap").classList.remove("active");
-      document.getElementById("viewMapSection").style.display = "none";
-      document.getElementById("viewFarmsSection").style.display = "block";
-    });
+    document.getElementById("navTabMap").addEventListener("click", () => switchToTab("map"));
+    document.getElementById("navTabFarms").addEventListener("click", () => switchToTab("farms"));
+
+    // スーパーの店舗カードから該当する養鶏場お取り寄せカードへジャンプ
+    window.jumpToFarm = function(farmId) {
+      highlightedFarmId = Number(farmId);
+      document.getElementById("farmSearchInput").value = "";
+      document.getElementById("farmPrefFilter").value = "";
+      document.getElementById("farmStyleFilter").value = "";
+      document.getElementById("farmSubFilter").value = "";
+      switchToTab("farms");
+      renderFarms();
+      setTimeout(() => {
+        const el = document.getElementById(`farm-card-${farmId}`);
+        if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+      }, 120);
+    };
+
+    function findMatchingFarmForStore(store) {
+      if (!farms || farms.length === 0) return null;
+      const targetText = `${store.product_name || ""} ${store.comment || ""}`.toLowerCase();
+      for (const f of farms) {
+        const cleanName = f.farm_name.replace(/^【サンプル】/, "").trim().toLowerCase();
+        if (cleanName.length >= 3 && targetText.includes(cleanName)) {
+          return f;
+        }
+      }
+      return null;
+    }
 
     function initSelects() {
       const prefFilter = document.getElementById("prefFilter");
@@ -1060,8 +1164,22 @@
       document.getElementById("purchaseDate").value = new Date().toISOString().slice(0, 10);
     }
 
-    // 養鶏場お取り寄せディレクトリの読み込み＆描画
+    async function loadFarmReviews() {
+      const { data, error } = await supabaseClient
+        .from("farm_reviews")
+        .select("*")
+        .order("created_at", { ascending: false });
+
+      if (error || !data) return;
+      farmReviewsMap = {};
+      data.forEach(r => {
+        if (!farmReviewsMap[r.farm_id]) farmReviewsMap[r.farm_id] = [];
+        farmReviewsMap[r.farm_id].push(r);
+      });
+    }
+
     async function loadFarmsFromSupabase() {
+      await loadFarmReviews();
       const { data, error } = await supabaseClient
         .from("farms")
         .select("*")
@@ -1075,6 +1193,7 @@
       farms = data || [];
       document.getElementById("statFarmsCount").textContent = `${farms.length} 養鶏場`;
       renderFarms();
+      if (stores.length > 0) renderMapAndList();
     }
 
     function renderFarms() {
@@ -1097,37 +1216,139 @@
         return;
       }
 
-      grid.innerHTML = filtered.map(f => `
-        <div class="farm-card">
-          <div>
-            <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
-              <strong style="font-size:1.05rem;color:#103b21;">${escapeHtml(f.farm_name)}</strong>
-              <span class="badge">${escapeHtml(f.prefecture)}</span>
+      grid.innerHTML = filtered.map(f => {
+        const revs = farmReviewsMap[f.id] || [];
+        const avg = revs.length > 0
+          ? (revs.reduce((acc, r) => acc + Number(r.rating), 0) / revs.length).toFixed(1)
+          : null;
+        const isHighlighted = highlightedFarmId === Number(f.id);
+
+        return `
+          <div class="farm-card ${isHighlighted ? "highlighted" : ""}" id="farm-card-${f.id}">
+            <div>
+              <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
+                <strong style="font-size:1.05rem;color:#103b21;">${escapeHtml(f.farm_name)}</strong>
+                <span class="badge">${escapeHtml(f.prefecture)}</span>
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
+                <span class="badge official">🐔 ${escapeHtml(f.farming_style)}</span>
+                ${f.has_subscription ? `<span class="badge sub">📦 定期便あり</span>` : ""}
+              </div>
+              ${f.price_guide ? `<div style="font-size:0.84rem;font-weight:700;color:var(--primary);margin-bottom:6px;">価格目安：${escapeHtml(f.price_guide)}</div>` : ""}
+              <p style="font-size:0.86rem;color:var(--text);margin:0;">${escapeHtml(f.description)}</p>
             </div>
-            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
-              <span class="badge official">🐔 ${escapeHtml(f.farming_style)}</span>
-              ${f.has_subscription ? `<span class="badge sub">📦 定期便あり</span>` : ""}
+            <div>
+              <div class="farm-rating-row">
+                <span>${avg ? `⭐ <strong>${avg}</strong>（${revs.length}件の口コミ）` : "⭐ まだ口コミはありません"}</span>
+                <button type="button" class="report-btn" onclick="openFarmReviewModal(${f.id})">💬 口コミ・応援</button>
+              </div>
+              <a href="${escapeHtml(f.shop_url)}" target="_blank" rel="noopener noreferrer" class="farm-shop-link" onclick="trackFarmClick(${f.id})">
+                🛒 公式オンラインショップを見る ↗
+              </a>
             </div>
-            ${f.price_guide ? `<div style="font-size:0.84rem;font-weight:700;color:var(--primary);margin-bottom:6px;">価格目安：${escapeHtml(f.price_guide)}</div>` : ""}
-            <p style="font-size:0.86rem;color:var(--text);margin:0;">${escapeHtml(f.description)}</p>
           </div>
-          <a href="${escapeHtml(f.shop_url)}" target="_blank" rel="noopener noreferrer" class="farm-shop-link" onclick="trackFarmClick(${f.id})">
-            🛒 公式オンラインショップを見る ↗
-          </a>
-        </div>
-      `).join("");
+        `;
+      }).join("");
     }
 
     window.trackFarmClick = function(farmId) {
       supabaseClient.rpc("increment_farm_click", { p_farm_id: Number(farmId) });
     };
 
+    // 養鶏場レビューモーダル制御
+    window.openFarmReviewModal = function(farmId) {
+      const farm = farms.find(f => Number(f.id) === Number(farmId));
+      if (!farm) return;
+
+      document.getElementById("reviewModalFarmName").textContent = `${farm.farm_name} の口コミ・応援`;
+      document.getElementById("reviewTargetFarmId").value = farm.id;
+
+      const revs = farmReviewsMap[farm.id] || [];
+      const listEl = document.getElementById("farmReviewsList");
+
+      if (revs.length === 0) {
+        listEl.innerHTML = `<p style="color:var(--muted);font-size:0.85rem;">まだ口コミがありません。最初の応援レビューを投稿しましょう！</p>`;
+      } else {
+        listEl.innerHTML = revs.map(r => {
+          const prof = profilesMap[r.user_id];
+          const authorName = prof ? prof.nickname : "ケージフリーサポーター";
+          const stars = "★".repeat(r.rating) + "☆".repeat(5 - r.rating);
+          return `
+            <div class="review-item">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <strong>${escapeHtml(authorName)}</strong>
+                <span style="color:#d97706;font-weight:700;">${stars}</span>
+              </div>
+              <div style="margin-top:4px;color:var(--text);">${escapeHtml(r.comment)}</div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      document.getElementById("farmReviewModal").style.display = "flex";
+    };
+
+    document.getElementById("closeReviewModalBtn").addEventListener("click", () => {
+      document.getElementById("farmReviewModal").style.display = "none";
+    });
+
+    document.getElementById("farmReviewForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!currentUser) {
+        document.getElementById("farmReviewModal").style.display = "none";
+        openAuthModal("login");
+        alert("レビューを投稿してポイントを獲得するには、先にログインしてください。");
+        return;
+      }
+
+      const btn = document.getElementById("submitReviewBtn");
+      btn.disabled = true;
+      btn.textContent = "送信中...";
+
+      const farmId = Number(document.getElementById("reviewTargetFarmId").value);
+      const rating = Number(document.getElementById("reviewRating").value);
+      const comment = document.getElementById("reviewComment").value.trim();
+
+      const { data: res, error } = await supabaseClient.rpc("submit_farm_review", {
+        p_farm_id: farmId,
+        p_rating: rating,
+        p_comment: comment
+      });
+
+      btn.disabled = false;
+      btn.textContent = "レビューを投稿して +15pt 獲得";
+
+      if (error) {
+        alert("レビュー投稿エラー: " + error.message);
+        return;
+      }
+
+      if (res && !res.ok) {
+        if (res.reason === "already_reviewed") {
+          alert("この養鶏場にはすでにレビューを投稿済みです。");
+        }
+        return;
+      }
+
+      if (currentProfile && res) {
+        currentProfile.points = res.points;
+        currentProfile.post_count = res.post_count;
+        renderMyPageUI(currentProfile);
+      }
+
+      e.target.reset();
+      await loadFarmReviews();
+      await loadProfilesAndLeaderboard();
+      renderFarms();
+      openFarmReviewModal(farmId);
+      alert(`応援レビューを投稿しました！🎉 +15 pt を獲得しました！（累計 ${res.points} pt）`);
+    });
+
     ["farmSearchInput", "farmPrefFilter", "farmStyleFilter", "farmSubFilter"].forEach(id => {
       document.getElementById(id).addEventListener("input", renderFarms);
       document.getElementById(id).addEventListener("change", renderFarms);
     });
 
-    // 生産者向け無料掲載リクエスト送信
     document.getElementById("farmRequestForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       const btn = document.getElementById("reqFarmSubmitBtn");
@@ -1427,6 +1648,7 @@
       await refreshUserSession();
       await loadProfilesAndLeaderboard();
       renderMapAndList();
+      renderFarms();
       alert("ニックネームを更新しました！");
     });
 
@@ -1550,6 +1772,10 @@
         const contributorHtml = buildContributorHtml(store);
         const isLiked = likedStoreIds.has(String(store.id));
         const helpfulCount = Number(store.helpful_count) || 0;
+        const matchedFarm = findMatchingFarmForStore(store);
+        const farmJumpBtnHtml = matchedFarm
+          ? `<button type="button" class="farm-jump-btn" onclick="jumpToFarm(${matchedFarm.id})">🥚 生産者お取り寄せを見る</button>`
+          : "";
 
         if (marker) {
           marker.bindPopup(`
@@ -1569,6 +1795,7 @@
               <div class="card-actions">
                 <button type="button" class="helpful-btn ${isLiked ? "liked" : ""}" onclick="voteHelpful('${store.id}')">🥚 参考になった (${helpfulCount})</button>
                 <button type="button" class="report-btn" onclick="prefillReportForStore('${store.id}')">📝 情報追記</button>
+                ${farmJumpBtnHtml}
               </div>
             </div>
           `);
@@ -1589,6 +1816,7 @@
           <div class="card-actions">
             <button type="button" class="helpful-btn ${isLiked ? "liked" : ""}" data-helpful-id="${store.id}">🥚 参考になった (${helpfulCount})</button>
             <button type="button" class="report-btn" data-report-id="${store.id}">📝 この店舗の購入情報・価格を報告</button>
+            ${farmJumpBtnHtml}
           </div>
         `;
         item.addEventListener("click", (e) => {
@@ -1600,6 +1828,10 @@
           if (e.target.closest("button.report-btn")) {
             e.stopPropagation();
             prefillReportForStore(store.id);
+            return;
+          }
+          if (e.target.closest("button.farm-jump-btn")) {
+            e.stopPropagation();
             return;
           }
           if (map && marker) {
@@ -1742,8 +1974,8 @@
       initSelects();
       initMap();
       refreshUserSession().then(() => {
-        loadStoresFromSupabase();
         loadFarmsFromSupabase();
+        loadStoresFromSupabase();
       });
     });
   </script>
