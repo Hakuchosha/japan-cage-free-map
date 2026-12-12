@@ -394,6 +394,22 @@
       background: #fce7f3;
       color: #9d174d;
     }
+    .badge.owner-cert {
+      background: #103b21;
+      color: #fde68a;
+    }
+    .badge.stock-ok {
+      background: #dcfce7;
+      color: #166534;
+    }
+    .badge.stock-low {
+      background: #fef3c7;
+      color: #92400e;
+    }
+    .badge.stock-out {
+      background: #fee2e2;
+      color: #991b1b;
+    }
     .note {
       font-size: 0.78rem;
       color: var(--muted);
@@ -425,6 +441,13 @@
       border-radius: 12px;
       padding: 18px 20px;
       margin: 18px 0;
+    }
+    .owner-studio-card {
+      background: linear-gradient(135deg, #f0fdf4 0%, #ffffff 100%);
+      border: 2px solid #1b6b3a;
+      border-radius: 12px;
+      padding: 18px 20px;
+      margin-bottom: 18px;
     }
     .farm-grid {
       display: grid;
@@ -528,7 +551,7 @@
     .modal-box {
       background: #fff;
       border-radius: 14px;
-      max-width: 460px;
+      max-width: 480px;
       width: 100%;
       max-height: 90vh;
       overflow-y: auto;
@@ -838,6 +861,23 @@
         </div>
       </div>
 
+      <!-- 生産者（養鶏場オーナー）セルフ管理スタジオ -->
+      <div class="owner-studio-card" id="ownerStudioCard">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+          <div>
+            <strong style="font-size:1.05rem;color:#103b21;">🧑‍🌾 養鶏場オーナー・生産者様向け：公式ページセルフ管理</strong>
+            <div style="font-size:0.84rem;color:var(--muted);margin-top:2px;" id="ownerStudioStatusText">
+              ログインすると、ご自身の養鶏場ページを無料で作成し、本日の在庫ステータスやPR文をリアルタイムに編集できます。
+            </div>
+          </div>
+          <div>
+            <button type="button" id="openOwnerStudioBtn" style="background:#103b21;color:#fde68a;">
+              ＋ 自社養鶏場ページを作成・管理する
+            </button>
+          </div>
+        </div>
+      </div>
+
       <!-- 養鶏場検索・絞り込みバー -->
       <div class="card" style="margin-bottom:18px;">
         <div class="filter-row" style="margin-bottom:0;">
@@ -851,6 +891,11 @@
             <option value="完全放牧">完全放牧</option>
             <option value="有機JAS・平飼い">有機JAS・平飼い</option>
           </select>
+          <select id="farmStockFilter">
+            <option value="">すべての在庫状況</option>
+            <option value="注文受付中">🟢 注文受付中</option>
+            <option value="残りわずか">🟡 残りわずか</option>
+          </select>
           <select id="farmSubFilter">
             <option value="">定期便の有無（すべて）</option>
             <option value="true">定期便ありのみ</option>
@@ -863,11 +908,11 @@
         <p style="color:var(--muted);">養鶏場データを読み込み中...</p>
       </div>
 
-      <!-- 小規模生産者向け：無料掲載リクエストフォーム -->
-      <div class="card" style="margin-bottom:48px;background:#f0fdf4;border-color:#bbf7d0;">
-        <h2 style="color:#103b21;">🌱 平飼い養鶏場・生産者様へ：無料掲載リクエスト</h2>
+      <!-- 未ログイン生産者向け：簡易掲載リクエストフォーム -->
+      <div class="card" style="margin-bottom:48px;background:#f8faf8;border-color:var(--border);">
+        <h2 style="color:#103b21;">📩 アカウント登録なしで掲載を依頼する場合（簡易リクエスト）</h2>
         <p style="font-size:0.86rem;color:var(--muted);margin-top:0;">
-          ケージフリー（平飼い・放牧）で採卵鶏を飼育し、オンライン直販を行っている生産者様は<strong>掲載料・送客手数料無料</strong>で当ディレクトリにご紹介いたします。以下のフォームよりお申し込みください（運営確認後に公開されます）。
+          アカウントを作らずに運営へ掲載を依頼したい場合は、以下よりお送りください（運営確認後に公開されます）。在庫状況のリアルタイム更新をご希望の場合は上の「自社養鶏場ページを作成・管理する」をご利用ください。
         </p>
         <form id="farmRequestForm">
           <div class="form-row">
@@ -911,9 +956,77 @@
             <label for="reqDescription">飼育環境・餌・こだわり紹介文 *</label>
             <textarea id="reqDescription" rows="3" required placeholder="例：広々とした鶏舎でストレスなく育てています。国産飼料100%使用。"></textarea>
           </div>
-          <button type="submit" id="reqFarmSubmitBtn">掲載リクエストを送信する（無料）</button>
+          <button type="submit" class="secondary" id="reqFarmSubmitBtn">簡易リクエストを送信する</button>
         </form>
       </div>
+    </div>
+  </div>
+
+  <!-- 養鶏場オーナー専用：自社ページ作成・編集モーダル -->
+  <div class="modal-backdrop" id="ownerFarmModal">
+    <div class="modal-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <strong style="font-size:1.05rem;" id="ownerModalTitle">🧑‍🌾 公式養鶏場ページの管理</strong>
+        <button type="button" class="secondary" id="closeOwnerModalBtn" style="padding:4px 10px;font-size:0.8rem;">閉じる</button>
+      </div>
+      <form id="ownerFarmForm">
+        <input type="hidden" id="ownerEditingFarmId" />
+        <div class="form-row">
+          <div class="form-group">
+            <label for="ownFarmName">養鶏場・ブランド名 *</label>
+            <input type="text" id="ownFarmName" required placeholder="例：〇〇自然養鶏場" />
+          </div>
+          <div class="form-group">
+            <label for="ownFarmPref">都道府県 *</label>
+            <select id="ownFarmPref" required></select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="ownFarmingStyle">飼育スタイル *</label>
+            <select id="ownFarmingStyle" required>
+              <option value="平飼い">平飼い</option>
+              <option value="完全放牧">完全放牧</option>
+              <option value="有機JAS・平飼い">有機JAS・平飼い</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="ownStockStatus">本日の出荷・在庫状況 *</label>
+            <select id="ownStockStatus" required>
+              <option value="注文受付中">🟢 注文受付中（在庫あり）</option>
+              <option value="残りわずか">🟡 残りわずか・予約受付</option>
+              <option value="今週分完売">🔴 今週分完売・次回待ち</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="ownHasSub">定期便の対応 *</label>
+            <select id="ownHasSub" required>
+              <option value="true">定期便あり</option>
+              <option value="false">単品・都度購入のみ</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="ownPriceGuide">価格目安</label>
+            <input type="text" id="ownPriceGuide" placeholder="例：10個入 950円〜" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="ownShopUrl">公式オンラインショップ URL *</label>
+          <input type="url" id="ownShopUrl" required placeholder="https://..." />
+        </div>
+
+        <div class="form-group">
+          <label for="ownDescription">飼育環境・餌・こだわりPR文 *</label>
+          <textarea id="ownDescription" rows="3" required placeholder="例：平飼い鶏舎で非遺伝子組み換え飼料を与えて育てています。"></textarea>
+        </div>
+
+        <button type="submit" id="saveOwnerFarmBtn" style="width:100%;">この内容で公式ページを公開・更新する</button>
+      </form>
     </div>
   </div>
 
@@ -959,7 +1072,7 @@
   <div class="modal-backdrop" id="authModal">
     <div class="modal-box">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-        <strong style="font-size:1.05rem;">サポーターアカウント</strong>
+        <strong style="font-size:1.05rem;">サポーター・生産者アカウント</strong>
         <button type="button" class="secondary" id="closeAuthModalBtn" style="padding:4px 10px;font-size:0.8rem;">閉じる</button>
       </div>
       <div class="modal-tabs">
@@ -968,8 +1081,8 @@
       </div>
       <form id="authForm">
         <div class="form-group" id="signupNicknameGroup" style="display:none;">
-          <label for="authNickname">ニックネーム（マイページ・ランキング用）*</label>
-          <input type="text" id="authNickname" placeholder="例：たまご好き太郎" />
+          <label for="authNickname">ニックネーム / 養鶏場名 *</label>
+          <input type="text" id="authNickname" placeholder="例：たまご好き太郎 / 〇〇養鶏場" />
         </div>
         <div class="form-group">
           <label for="authEmail">メールアドレス *</label>
@@ -1119,12 +1232,12 @@
     document.getElementById("navTabMap").addEventListener("click", () => switchToTab("map"));
     document.getElementById("navTabFarms").addEventListener("click", () => switchToTab("farms"));
 
-    // スーパーの店舗カードから該当する養鶏場お取り寄せカードへジャンプ
     window.jumpToFarm = function(farmId) {
       highlightedFarmId = Number(farmId);
       document.getElementById("farmSearchInput").value = "";
       document.getElementById("farmPrefFilter").value = "";
       document.getElementById("farmStyleFilter").value = "";
+      document.getElementById("farmStockFilter").value = "";
       document.getElementById("farmSubFilter").value = "";
       switchToTab("farms");
       renderFarms();
@@ -1151,6 +1264,7 @@
       const prefForm = document.getElementById("prefecture");
       const farmPrefFilter = document.getElementById("farmPrefFilter");
       const reqFarmPref = document.getElementById("reqFarmPref");
+      const ownFarmPref = document.getElementById("ownFarmPref");
 
       PREFECTURES.forEach(p => {
         const opt = `<option value="${p}">${p}</option>`;
@@ -1158,11 +1272,106 @@
         prefForm.insertAdjacentHTML("beforeend", opt);
         farmPrefFilter.insertAdjacentHTML("beforeend", opt);
         reqFarmPref.insertAdjacentHTML("beforeend", opt);
+        ownFarmPref.insertAdjacentHTML("beforeend", opt);
       });
       prefForm.value = "東京都";
       reqFarmPref.value = "長野県";
+      ownFarmPref.value = "東京都";
       document.getElementById("purchaseDate").value = new Date().toISOString().slice(0, 10);
     }
+
+    function updateOwnerStudioBar() {
+      const statusText = document.getElementById("ownerStudioStatusText");
+      const btn = document.getElementById("openOwnerStudioBtn");
+      if (!currentUser) {
+        statusText.textContent = "ログイン（無料アカウント作成）すると、ご自身の養鶏場ページを作成し、本日の在庫状況やPR文をリアルタイムに編集できます。";
+        btn.textContent = "ログインして自社養鶏場ページを作成";
+        return;
+      }
+
+      const myFarm = farms.find(f => f.owner_id === currentUser.id);
+      if (myFarm) {
+        statusText.innerHTML = `現在管理中の公式ページ：<strong>${escapeHtml(myFarm.farm_name)}</strong>（現在のステータス：<strong>${escapeHtml(myFarm.stock_status || "注文受付中")}</strong>／送客クリック数：${myFarm.click_count || 0}回）`;
+        btn.textContent = "✏️ 自社養鶏場ページ・在庫状況を編集する";
+      } else {
+        statusText.textContent = "まだ自社養鶏場ページが登録されていません。以下のボタンから数分で公式ページを作成・公開できます。";
+        btn.textContent = "＋ 自社養鶏場ページを新規作成する";
+      }
+    }
+
+    document.getElementById("openOwnerStudioBtn").addEventListener("click", () => {
+      if (!currentUser) {
+        openAuthModal("signup");
+        return;
+      }
+
+      const myFarm = farms.find(f => f.owner_id === currentUser.id);
+      if (myFarm) {
+        document.getElementById("ownerModalTitle").textContent = "✏️ 自社養鶏場ページの編集";
+        document.getElementById("ownerEditingFarmId").value = myFarm.id;
+        document.getElementById("ownFarmName").value = myFarm.farm_name;
+        document.getElementById("ownFarmPref").value = myFarm.prefecture;
+        document.getElementById("ownFarmingStyle").value = myFarm.farming_style;
+        document.getElementById("ownStockStatus").value = myFarm.stock_status || "注文受付中";
+        document.getElementById("ownHasSub").value = myFarm.has_subscription ? "true" : "false";
+        document.getElementById("ownPriceGuide").value = myFarm.price_guide || "";
+        document.getElementById("ownShopUrl").value = myFarm.shop_url;
+        document.getElementById("ownDescription").value = myFarm.description;
+      } else {
+        document.getElementById("ownerModalTitle").textContent = "🧑‍🌾 自社養鶏場ページの新規作成";
+        document.getElementById("ownerEditingFarmId").value = "";
+        document.getElementById("ownerFarmForm").reset();
+      }
+      document.getElementById("ownerFarmModal").style.display = "flex";
+    });
+
+    document.getElementById("closeOwnerModalBtn").addEventListener("click", () => {
+      document.getElementById("ownerFarmModal").style.display = "none";
+    });
+
+    document.getElementById("ownerFarmForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!currentUser) return;
+
+      const btn = document.getElementById("saveOwnerFarmBtn");
+      btn.disabled = true;
+      btn.textContent = "保存中...";
+
+      const editingId = document.getElementById("ownerEditingFarmId").value;
+      const payload = {
+        farm_name: document.getElementById("ownFarmName").value.trim(),
+        prefecture: document.getElementById("ownFarmPref").value,
+        farming_style: document.getElementById("ownFarmingStyle").value,
+        stock_status: document.getElementById("ownStockStatus").value,
+        has_subscription: document.getElementById("ownHasSub").value === "true",
+        price_guide: document.getElementById("ownPriceGuide").value.trim() || null,
+        shop_url: document.getElementById("ownShopUrl").value.trim(),
+        description: document.getElementById("ownDescription").value.trim(),
+        owner_id: currentUser.id,
+        is_published: true
+      };
+
+      let err = null;
+      if (editingId) {
+        const res = await supabaseClient.from("farms").update(payload).eq("id", Number(editingId));
+        err = res.error;
+      } else {
+        const res = await supabaseClient.from("farms").insert([payload]);
+        err = res.error;
+      }
+
+      btn.disabled = false;
+      btn.textContent = "この内容で公式ページを公開・更新する";
+
+      if (err) {
+        alert("保存エラー: " + err.message);
+        return;
+      }
+
+      document.getElementById("ownerFarmModal").style.display = "none";
+      await loadFarmsFromSupabase();
+      alert(editingId ? "自社養鶏場ページを更新しました！" : "自社養鶏場の公式ページを公開しました！👑");
+    });
 
     async function loadFarmReviews() {
       const { data, error } = await supabaseClient
@@ -1192,8 +1401,15 @@
 
       farms = data || [];
       document.getElementById("statFarmsCount").textContent = `${farms.length} 養鶏場`;
+      updateOwnerStudioBar();
       renderFarms();
       if (stores.length > 0) renderMapAndList();
+    }
+
+    function getStockBadgeHtml(status) {
+      if (status === "残りわずか") return `<span class="badge stock-low">🟡 残りわずか</span>`;
+      if (status === "今週分完売") return `<span class="badge stock-out">🔴 今週分完売</span>`;
+      return `<span class="badge stock-ok">🟢 注文受付中</span>`;
     }
 
     function renderFarms() {
@@ -1201,14 +1417,16 @@
       const q = document.getElementById("farmSearchInput").value.trim().toLowerCase();
       const pref = document.getElementById("farmPrefFilter").value;
       const style = document.getElementById("farmStyleFilter").value;
+      const stock = document.getElementById("farmStockFilter").value;
       const subOnly = document.getElementById("farmSubFilter").value === "true";
 
       const filtered = farms.filter(f => {
         const matchQ = !q || [f.farm_name, f.prefecture, f.farming_style, f.description].join(" ").toLowerCase().includes(q);
         const matchPref = !pref || f.prefecture === pref;
         const matchStyle = !style || f.farming_style === style;
+        const matchStock = !stock || (f.stock_status || "注文受付中") === stock;
         const matchSub = !subOnly || f.has_subscription === true;
-        return matchQ && matchPref && matchStyle && matchSub;
+        return matchQ && matchPref && matchStyle && matchStock && matchSub;
       });
 
       if (filtered.length === 0) {
@@ -1222,6 +1440,8 @@
           ? (revs.reduce((acc, r) => acc + Number(r.rating), 0) / revs.length).toFixed(1)
           : null;
         const isHighlighted = highlightedFarmId === Number(f.id);
+        const isOwnerVerified = Boolean(f.owner_id);
+        const isMine = currentUser && f.owner_id === currentUser.id;
 
         return `
           <div class="farm-card ${isHighlighted ? "highlighted" : ""}" id="farm-card-${f.id}">
@@ -1230,7 +1450,9 @@
                 <strong style="font-size:1.05rem;color:#103b21;">${escapeHtml(f.farm_name)}</strong>
                 <span class="badge">${escapeHtml(f.prefecture)}</span>
               </div>
-              <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
+              <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:10px;">
+                ${isOwnerVerified ? `<span class="badge owner-cert">👑 生産者公式</span>` : ""}
+                ${getStockBadgeHtml(f.stock_status)}
                 <span class="badge official">🐔 ${escapeHtml(f.farming_style)}</span>
                 ${f.has_subscription ? `<span class="badge sub">📦 定期便あり</span>` : ""}
               </div>
@@ -1240,7 +1462,10 @@
             <div>
               <div class="farm-rating-row">
                 <span>${avg ? `⭐ <strong>${avg}</strong>（${revs.length}件の口コミ）` : "⭐ まだ口コミはありません"}</span>
-                <button type="button" class="report-btn" onclick="openFarmReviewModal(${f.id})">💬 口コミ・応援</button>
+                <div style="display:flex;gap:4px;">
+                  ${isMine ? `<button type="button" class="report-btn" onclick="document.getElementById('openOwnerStudioBtn').click()">✏️ 編集</button>` : ""}
+                  <button type="button" class="report-btn" onclick="openFarmReviewModal(${f.id})">💬 口コミ</button>
+                </div>
               </div>
               <a href="${escapeHtml(f.shop_url)}" target="_blank" rel="noopener noreferrer" class="farm-shop-link" onclick="trackFarmClick(${f.id})">
                 🛒 公式オンラインショップを見る ↗
@@ -1255,7 +1480,6 @@
       supabaseClient.rpc("increment_farm_click", { p_farm_id: Number(farmId) });
     };
 
-    // 養鶏場レビューモーダル制御
     window.openFarmReviewModal = function(farmId) {
       const farm = farms.find(f => Number(f.id) === Number(farmId));
       if (!farm) return;
@@ -1344,7 +1568,7 @@
       alert(`応援レビューを投稿しました！🎉 +15 pt を獲得しました！（累計 ${res.points} pt）`);
     });
 
-    ["farmSearchInput", "farmPrefFilter", "farmStyleFilter", "farmSubFilter"].forEach(id => {
+    ["farmSearchInput", "farmPrefFilter", "farmStyleFilter", "farmStockFilter", "farmSubFilter"].forEach(id => {
       document.getElementById(id).addEventListener("input", renderFarms);
       document.getElementById(id).addEventListener("change", renderFarms);
     });
@@ -1368,14 +1592,14 @@
 
       const { error } = await supabaseClient.from("farms").insert([payload]);
       btn.disabled = false;
-      btn.textContent = "掲載リクエストを送信する（無料）";
+      btn.textContent = "簡易リクエストを送信する";
 
       if (error) {
         alert("送信エラー: " + error.message);
         return;
       }
 
-      alert("掲載リクエストを受け付けました！運営にて飼育環境とURLを確認のうえ、ディレクトリへ公開いたします。");
+      alert("簡易リクエストを受け付けました！運営にて飼育環境とURLを確認のうえ、ディレクトリへ公開いたします。");
       e.target.reset();
     });
 
@@ -1388,6 +1612,7 @@
         headerArea.innerHTML = `<button type="button" class="header-btn" onclick="openAuthModal('login')">ログイン / 新規登録（ポイント獲得）</button>`;
         myPageCard.style.display = "none";
         promoBanner.style.display = "flex";
+        updateOwnerStudioBar();
         return;
       }
 
@@ -1417,6 +1642,7 @@
 
       myPageCard.style.display = "block";
       promoBanner.style.display = "none";
+      updateOwnerStudioBar();
     }
 
     async function refreshUserSession() {
@@ -1579,7 +1805,7 @@
       document.getElementById("tabLogin").classList.toggle("active", !isSignup);
       document.getElementById("tabSignup").classList.toggle("active", isSignup);
       document.getElementById("signupNicknameGroup").style.display = isSignup ? "block" : "none";
-      document.getElementById("authSubmitBtn").textContent = isSignup ? "新規登録してマイページを作る" : "ログインする";
+      document.getElementById("authSubmitBtn").textContent = isSignup ? "新規登録してアカウントを作る" : "ログインする";
     }
 
     document.getElementById("tabLogin").addEventListener("click", () => { authMode = "login"; updateAuthModalUI(); });
@@ -1614,7 +1840,8 @@
         document.getElementById("authModal").style.display = "none";
         await refreshUserSession();
         await loadProfilesAndLeaderboard();
-        alert("サポーター登録が完了しました！投稿するたびにポイントが貯まります。");
+        renderFarms();
+        alert("アカウント登録が完了しました！スーパー情報の投稿や養鶏場公式ページの作成ができます。");
       } else {
         const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
         btn.disabled = false;
@@ -1625,6 +1852,7 @@
         document.getElementById("authModal").style.display = "none";
         await refreshUserSession();
         await loadProfilesAndLeaderboard();
+        renderFarms();
       }
     });
 
@@ -1632,6 +1860,7 @@
       await supabaseClient.auth.signOut();
       await refreshUserSession();
       await loadProfilesAndLeaderboard();
+      renderFarms();
     });
 
     document.getElementById("saveNicknameBtn").addEventListener("click", async () => {
