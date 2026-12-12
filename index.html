@@ -1004,12 +1004,25 @@
     let currentUser = null;
     let currentProfile = null;
     let authMode = "login";
+    let map = null;
+    let markersLayer = null;
 
-    const map = L.map("map").setView([35.6812, 139.7671], 6);
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      attribution: '&copy; OpenStreetMap contributors'
-    }).addTo(map);
-    let markersLayer = L.layerGroup().addTo(map);
+    function initMap() {
+      const mapEl = document.getElementById("map");
+      if (!mapEl || typeof L === "undefined") return;
+      if (map) {
+        map.invalidateSize();
+        return;
+      }
+      map = L.map("map").setView([35.6812, 139.7671], 6);
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        attribution: '&copy; OpenStreetMap contributors'
+      }).addTo(map);
+      markersLayer = L.layerGroup().addTo(map);
+      setTimeout(() => {
+        if (map) map.invalidateSize();
+      }, 200);
+    }
 
     // ナビゲーションタブ切り替え
     document.getElementById("navTabMap").addEventListener("click", () => {
@@ -1017,7 +1030,9 @@
       document.getElementById("navTabFarms").classList.remove("active");
       document.getElementById("viewMapSection").style.display = "block";
       document.getElementById("viewFarmsSection").style.display = "none";
-      setTimeout(() => map.invalidateSize(), 100);
+      if (map) {
+        setTimeout(() => map.invalidateSize(), 100);
+      }
     });
 
     document.getElementById("navTabFarms").addEventListener("click", () => {
@@ -1519,39 +1534,45 @@
     }
 
     function renderMapAndList() {
-      markersLayer.clearLayers();
+      if (!map) initMap();
+      if (markersLayer) markersLayer.clearLayers();
       const listEl = document.getElementById("storeList");
       listEl.innerHTML = "";
       const filtered = getFilteredStores();
 
       filtered.forEach(store => {
         if (!store.lat || !store.lng) return;
-        const marker = L.marker([store.lat, store.lng]).addTo(markersLayer);
+        let marker = null;
+        if (markersLayer) {
+          marker = L.marker([store.lat, store.lng]).addTo(markersLayer);
+        }
         const badgesHtml = buildSourceBadges(store);
         const contributorHtml = buildContributorHtml(store);
         const isLiked = likedStoreIds.has(String(store.id));
         const helpfulCount = Number(store.helpful_count) || 0;
 
-        marker.bindPopup(`
-          <div style="min-width:225px;">
-            <strong>${escapeHtml(store.store_name)}</strong><br/>
-            <div style="margin:4px 0;display:flex;flex-wrap:wrap;gap:4px;">
-              <span class="badge">${escapeHtml(store.availability)}</span>
-              ${badgesHtml}
+        if (marker) {
+          marker.bindPopup(`
+            <div style="min-width:225px;">
+              <strong>${escapeHtml(store.store_name)}</strong><br/>
+              <div style="margin:4px 0;display:flex;flex-wrap:wrap;gap:4px;">
+                <span class="badge">${escapeHtml(store.availability)}</span>
+                ${badgesHtml}
+              </div>
+              <small>${escapeHtml(store.address)}</small><br/>
+              <div style="margin-top:6px;font-size:0.85rem;">
+                商品：${escapeHtml(store.product_name)}${store.price ? `（${store.price}円）` : ""}<br/>
+                最終確認：${escapeHtml(store.purchase_date)}<br/>
+                ${store.comment ? `メモ：${escapeHtml(store.comment)}<br/>` : ""}
+              </div>
+              ${contributorHtml}
+              <div class="card-actions">
+                <button type="button" class="helpful-btn ${isLiked ? "liked" : ""}" onclick="voteHelpful('${store.id}')">🥚 参考になった (${helpfulCount})</button>
+                <button type="button" class="report-btn" onclick="prefillReportForStore('${store.id}')">📝 情報追記</button>
+              </div>
             </div>
-            <small>${escapeHtml(store.address)}</small><br/>
-            <div style="margin-top:6px;font-size:0.85rem;">
-              商品：${escapeHtml(store.product_name)}${store.price ? `（${store.price}円）` : ""}<br/>
-              最終確認：${escapeHtml(store.purchase_date)}<br/>
-              ${store.comment ? `メモ：${escapeHtml(store.comment)}<br/>` : ""}
-            </div>
-            ${contributorHtml}
-            <div class="card-actions">
-              <button type="button" class="helpful-btn ${isLiked ? "liked" : ""}" onclick="voteHelpful('${store.id}')">🥚 参考になった (${helpfulCount})</button>
-              <button type="button" class="report-btn" onclick="prefillReportForStore('${store.id}')">📝 情報追記</button>
-            </div>
-          </div>
-        `);
+          `);
+        }
 
         const item = document.createElement("div");
         item.className = "store-item";
@@ -1581,8 +1602,10 @@
             prefillReportForStore(store.id);
             return;
           }
-          map.setView([store.lat, store.lng], 15);
-          marker.openPopup();
+          if (map && marker) {
+            map.setView([store.lat, store.lng], 15);
+            marker.openPopup();
+          }
         });
         listEl.appendChild(item);
       });
@@ -1612,7 +1635,7 @@
     document.getElementById("locateMeBtn").addEventListener("click", () => {
       if (!navigator.geolocation) return alert("お使いのブラウザは位置情報に対応していません。");
       navigator.geolocation.getCurrentPosition(pos => {
-        map.setView([pos.coords.latitude, pos.coords.longitude], 14);
+        if (map) map.setView([pos.coords.latitude, pos.coords.longitude], 14);
       }, () => alert("位置情報の取得が許可されませんでした。"));
     });
 
@@ -1632,4 +1655,97 @@
       submitBtn.textContent = "データベースに保存中...";
 
       const { data: { user: latestUser } } = await supabaseClient.auth.getUser();
-      if
+      if (latestUser) currentUser = latestUser;
+
+      const storeNameVal = document.getElementById("storeName").value.trim();
+      const isExistingStore = stores.some(s => s.store_name === storeNameVal);
+      const isVerifiedVal = document.getElementById("isReceiptVerified").value === "true";
+
+      const pref = document.getElementById("prefecture").value;
+      const baseCoord = PREF_COORDS[pref] || [35.6812, 139.7671];
+      const lat = parseFloat(document.getElementById("latInput").value) || (baseCoord[0] + (Math.random() - 0.5) * 0.04);
+      const lng = parseFloat(document.getElementById("lngInput").value) || (baseCoord[1] + (Math.random() - 0.5) * 0.04);
+
+      const newRecord = {
+        store_name: storeNameVal,
+        prefecture: pref,
+        address: document.getElementById("address").value.trim(),
+        product_name: document.getElementById("productName").value.trim(),
+        price: Number(document.getElementById("price").value) || null,
+        availability: document.getElementById("availability").value,
+        purchase_date: document.getElementById("purchaseDate").value,
+        comment: document.getElementById("comment").value.trim(),
+        verified: isVerifiedVal,
+        source: "user_ugc",
+        user_id: currentUser ? currentUser.id : null,
+        lat,
+        lng
+      };
+
+      const { error } = await supabaseClient.from("stores").insert([newRecord]);
+
+      submitBtn.disabled = false;
+      submitBtn.textContent = "みんなの地図に店舗を登録する";
+
+      if (error) {
+        alert("保存に失敗しました: " + error.message);
+        return;
+      }
+
+      if (currentUser) {
+        const { data: ptRes, error: ptErr } = await supabaseClient.rpc("add_user_points", {
+          p_is_existing_store: isExistingStore,
+          p_is_verified: isVerifiedVal,
+          p_store_name: storeNameVal
+        });
+
+        await loadStoresFromSupabase();
+
+        if (ptErr) {
+          alert("店舗は保存されましたが、ポイント加算でエラーが発生しました: " + ptErr.message);
+        } else if (ptRes) {
+          if (currentProfile) {
+            currentProfile.points = ptRes.points;
+            currentProfile.post_count = ptRes.post_count;
+            renderMyPageUI(currentProfile);
+          } else {
+            await refreshUserSession();
+          }
+
+          if (ptRes.duplicate_skipped) {
+            alert(`店舗情報を追記しました！（※同じ店舗への24時間以内の連続投稿のため、ポイント加算は1日1回までとなります。累計 ${ptRes.points} pt）`);
+          } else {
+            alert(`店舗情報を登録しました！🎉 今回 +${ptRes.gained} pt を獲得しました！（累計 ${ptRes.points} pt）`);
+          }
+        }
+      } else {
+        await loadStoresFromSupabase();
+        alert("みんなの地図（共有データベース）に店舗情報を登録しました！");
+      }
+
+      if (map) map.setView([lat, lng], 14);
+      e.target.reset();
+      document.getElementById("latInput").value = "";
+      document.getElementById("lngInput").value = "";
+      document.getElementById("reportTargetBanner").style.display = "none";
+      document.getElementById("purchaseDate").value = new Date().toISOString().slice(0, 10);
+      document.getElementById("isReceiptVerified").value = "false";
+      document.getElementById("ocrStatus").textContent = "";
+    });
+
+    ["searchInput", "prefFilter", "statusFilter", "sourceFilter"].forEach(id => {
+      document.getElementById(id).addEventListener("input", renderMapAndList);
+      document.getElementById(id).addEventListener("change", renderMapAndList);
+    });
+
+    window.addEventListener("DOMContentLoaded", () => {
+      initSelects();
+      initMap();
+      refreshUserSession().then(() => {
+        loadStoresFromSupabase();
+        loadFarmsFromSupabase();
+      });
+    });
+  </script>
+</body>
+</html>
